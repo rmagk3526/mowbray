@@ -1,1122 +1,1809 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Matilda's Inventory Puzzle 🎒</title>
-<style>
-* { margin:0; padding:0; box-sizing:border-box; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Matilda's Inventory Puzzle 🎒</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
-body {
-  background:#0f380f;
-  display:flex; flex-direction:column;
-  align-items:center; justify-content:center;
-  min-height:100vh;
-  font-family:'Courier New',monospace;
-  overflow:hidden;
-  user-select:none; -webkit-user-select:none;
-  touch-action:none;
-}
+    body {
+      background: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'Outfit', sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
 
-#gameboy-shell {
-  display:flex; flex-direction:column; align-items:center;
-  background:linear-gradient(160deg,#c8c8b4 0%,#a8a890 40%,#989880 100%);
-  border-radius:16px 16px 40% 40% / 16px 16px 20px 20px;
-  padding:14px 14px 28px 14px;
-  box-shadow:
-    inset 0 2px 4px rgba(255,255,255,.5),
-    inset 0 -3px 6px rgba(0,0,0,.3),
-    0 8px 32px rgba(0,0,0,.6),
-    0 2px 6px rgba(0,0,0,.4);
-  position:relative;
-  max-width:360px; width:100%;
-  transition:opacity .8s ease;
-}
+    #gameboy-shell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: linear-gradient(160deg, #c8c8b4 0%, #a8a890 40%, #989880 100%);
+      border-radius: 16px 16px 40% 40% / 16px 16px 20px 20px;
+      padding: 14px 14px 28px 14px;
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, .5),
+        inset 0 -3px 6px rgba(0, 0, 0, .3),
+        0 8px 32px rgba(0, 0, 0, .6),
+        0 2px 6px rgba(0, 0, 0, .4);
+      position: relative;
+      max-width: 360px;
+      width: 100%;
+      transition: opacity .8s ease;
+    }
 
-#screen-bezel {
-  background:#1a1a2e;
-  border-radius:8px 8px 4px 4px;
-  padding:10px; width:100%;
-  box-shadow:inset 0 3px 8px rgba(0,0,0,.8),0 2px 4px rgba(0,0,0,.5);
-  position:relative;
-}
-#screen-bezel::before {
-  content:'GAME BOY COLOR';
-  position:absolute; bottom:-18px; left:50%; transform:translateX(-50%);
-  color:#6060a0; font-size:7px; font-weight:bold;
-  letter-spacing:2px; white-space:nowrap;
-}
+    #screen-bezel {
+      background: #1a1a2e;
+      border-radius: 8px 8px 4px 4px;
+      padding: 10px;
+      width: 100%;
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, .8), 0 2px 4px rgba(0, 0, 0, .5);
+      position: relative;
+    }
 
-#power-led {
-  width:6px; height:6px; background:#00ff44; border-radius:50%;
-  position:absolute; top:16px; right:16px;
-  box-shadow:0 0 6px #00ff44;
-  animation:ledPulse 2s ease-in-out infinite;
-}
-@keyframes ledPulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+    #screen-bezel::before {
+      content: 'GAME BOY COLOR';
+      position: absolute;
+      bottom: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #6060a0;
+      font-size: 7px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      white-space: nowrap;
+    }
 
-canvas {
-  display:block;
-  image-rendering:pixelated; image-rendering:crisp-edges;
-  border:3px solid #0a0a18; border-radius:2px;
-  background:#9bbc0f; width:100%;
-}
+    #power-led {
+      width: 6px;
+      height: 6px;
+      background: #00ff44;
+      border-radius: 50%;
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      box-shadow: 0 0 6px #00ff44;
+      animation: ledPulse 2s ease-in-out infinite;
+    }
 
-#controls-area {
-  display:flex; align-items:center; justify-content:space-between;
-  width:100%; margin-top:20px; padding:0 8px;
-}
+    @keyframes ledPulse {
 
-#dpad { position:relative; width:90px; height:90px; flex-shrink:0; }
+      0%,
+      100% {
+        opacity: 1
+      }
 
-.dpad-btn {
-  position:absolute;
-  background:linear-gradient(145deg,#222,#111);
-  border:none; cursor:pointer; outline:none;
-  transition:transform .08s, background .08s;
-  -webkit-tap-highlight-color:transparent;
-  box-shadow:0 3px 6px rgba(0,0,0,.5),inset 0 1px 2px rgba(255,255,255,.1);
-}
-.dpad-btn:active,.dpad-btn.pressed {
-  background:linear-gradient(145deg,#111,#222);
-  transform:scale(.93);
-  box-shadow:0 1px 3px rgba(0,0,0,.5);
-}
-.dpad-btn::after {
-  position:absolute; top:50%; left:50%;
-  transform:translate(-50%,-50%);
-  color:#666; font-size:10px;
-}
+      50% {
+        opacity: .5
+      }
+    }
 
-#btn-up    { width:30px;height:30px; top:0;    left:30px; border-radius:4px 4px 0 0; }
-#btn-down  { width:30px;height:30px; bottom:0; left:30px; border-radius:0 0 4px 4px; }
-#btn-left  { width:30px;height:30px; left:0;   top:30px;  border-radius:4px 0 0 4px; }
-#btn-right { width:30px;height:30px; right:0;  top:30px;  border-radius:0 4px 4px 0; }
-#btn-up::after    { content:'▲'; }
-#btn-down::after  { content:'▼'; }
-#btn-left::after  { content:'◄'; }
-#btn-right::after { content:'►'; }
-#dpad-center {
-  position:absolute; width:30px;height:30px; top:30px;left:30px;
-  background:linear-gradient(145deg,#222,#111); pointer-events:none;
-}
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      border: 3px solid #0a0a18;
+      border-radius: 2px;
+      background: #9bbc0f;
+      width: 100%;
+    }
 
-#action-btns { display:flex;flex-direction:column;align-items:center;gap:6px; }
+    #controls-area {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      margin-top: 20px;
+      padding: 0 8px;
+    }
 
-#btn-a {
-  width:48px; height:48px;
-  background:radial-gradient(circle at 35% 35%,#cc2222,#880000);
-  border:none; border-radius:50%;
-  cursor:pointer; outline:none;
-  color:#ffaaaa; font-size:15px; font-weight:bold;
-  font-family:'Courier New',monospace;
-  box-shadow:0 4px 8px rgba(0,0,0,.5),inset 0 2px 4px rgba(255,255,255,.2),0 0 0 2px #550000;
-  transition:transform .08s,box-shadow .08s;
-  -webkit-tap-highlight-color:transparent;
-  letter-spacing:1px;
-}
-#btn-a:active,#btn-a.pressed {
-  transform:scale(.92) translateY(2px);
-  box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 1px 2px rgba(255,255,255,.1),0 0 0 2px #550000;
-}
+    #dpad {
+      position: relative;
+      width: 90px;
+      height: 90px;
+      flex-shrink: 0;
+    }
 
-#start-select {
-  display:flex; gap:14px; margin-top:12px; justify-content:center;
-}
-.sys-btn {
-  width:40px;height:10px;
-  background:linear-gradient(to bottom,#555,#333);
-  border:none; border-radius:5px; cursor:pointer;
-  box-shadow:0 2px 4px rgba(0,0,0,.4);
-}
+    .dpad-btn {
+      position: absolute;
+      background: linear-gradient(145deg, #222, #111);
+      border: none;
+      cursor: pointer;
+      outline: none;
+      transition: transform .08s, background .08s;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, .5), inset 0 1px 2px rgba(255, 255, 255, .1);
+    }
 
-#speaker {
-  position:absolute; right:16px; bottom:60px;
-  display:grid; grid-template-columns:repeat(4,4px);
-  gap:3px; opacity:.4;
-}
-.spk { width:4px;height:4px;background:#666;border-radius:50%; }
+    .dpad-btn:active,
+    .dpad-btn.pressed {
+      background: linear-gradient(145deg, #111, #222);
+      transform: scale(.93);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+    }
 
-/* ── BOARDING PASS ─────────────────── */
-#bp-overlay {
-  position:fixed; inset:0;
-  background:rgba(0,0,0,.88);
-  display:flex; align-items:center; justify-content:center;
-  z-index:100; opacity:0; pointer-events:none;
-  transition:opacity .8s ease; padding:16px;
-}
-#bp-overlay.show { opacity:1; pointer-events:all; }
+    .dpad-btn::after {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #666;
+      font-size: 10px;
+    }
 
-#bp {
-  background:#fefefe;
-  border-radius:12px;
-  padding:28px 24px;
-  max-width:340px; width:100%;
-  box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.1),inset 0 1px 0 rgba(255,255,255,.9);
-  font-family:'Courier New',monospace;
-  position:relative; overflow:hidden;
-  transform:translateY(130%);
-  transition:transform .9s cubic-bezier(.23,1,.32,1);
-  background-image:repeating-linear-gradient(0deg,transparent,transparent 22px,rgba(0,0,0,.025) 22px,rgba(0,0,0,.025) 23px);
-}
-#bp-overlay.show #bp { transform:translateY(0); }
+    #btn-up {
+      width: 30px;
+      height: 30px;
+      top: 0;
+      left: 30px;
+      border-radius: 4px 4px 0 0;
+    }
 
-#bp::before {
-  content:'';
-  position:absolute; top:0; left:0; right:0; height:8px;
-  background:repeating-linear-gradient(90deg,
-    #0f380f 0,#0f380f 12px,#306230 12px,#306230 24px,
-    #8bac0f 24px,#8bac0f 36px,#9bbc0f 36px,#9bbc0f 48px);
-}
+    #btn-down {
+      width: 30px;
+      height: 30px;
+      bottom: 0;
+      left: 30px;
+      border-radius: 0 0 4px 4px;
+    }
 
-.tear { border:none; border-top:2px dashed #ccc; margin:14px 0; }
-.bp-airline { text-align:center;font-size:9px;letter-spacing:3px;color:#888;margin-top:14px;margin-bottom:4px; }
-.bp-title { text-align:center;font-size:13px;font-weight:bold;color:#0f380f;letter-spacing:2px;margin-bottom:2px; }
-.bp-sub { text-align:center;font-size:8px;color:#999;letter-spacing:1px;margin-bottom:10px; }
-.bp-row { display:flex;gap:12px;margin-bottom:10px; }
-.bp-field { flex:1; }
-.bp-lbl { font-size:7px;letter-spacing:2px;color:#bbb;text-transform:uppercase;margin-bottom:2px; }
-.bp-val { font-size:11px;font-weight:bold;color:#222;letter-spacing:1px; }
-.bp-val.big { font-size:15px;color:#0f380f; }
-.bp-body { font-size:9px;color:#444;line-height:1.7;letter-spacing:.4px; }
-.bp-body b { color:#0f380f; }
-.bp-fine { font-size:7.5px;color:#666;line-height:1.6;font-style:italic;letter-spacing:.3px; }
-.bp-barcode { font-size:22px;letter-spacing:4px;color:#222;text-align:center;margin:6px 0; }
-.bp-footer { text-align:center;font-size:11px;color:#0f380f;font-weight:bold;letter-spacing:2px;margin-top:4px; }
-.bp-stamp {
-  position:absolute; bottom:36px; right:20px;
-  width:52px;height:52px; border:3px solid #0f380f; border-radius:50%;
-  display:flex;align-items:center;justify-content:center;
-  font-size:8px;font-weight:bold;color:#0f380f;letter-spacing:1px;
-  text-align:center; transform:rotate(-15deg); opacity:.55; line-height:1.3;
-}
+    #btn-left {
+      width: 30px;
+      height: 30px;
+      left: 0;
+      top: 30px;
+      border-radius: 4px 0 0 4px;
+    }
 
-@media (max-height:700px) {
-  #gameboy-shell { padding:8px 10px 16px 10px; }
-  #controls-area { margin-top:10px; }
-  #dpad { width:78px;height:78px; }
-  .dpad-btn { width:26px;height:26px; }
-  #btn-up,#btn-down { left:26px; }
-  #btn-left,#btn-right { top:26px; }
-  #dpad-center { width:26px;height:26px;top:26px;left:26px; }
-  #btn-a { width:40px;height:40px;font-size:13px; }
-}
-</style>
+    #btn-right {
+      width: 30px;
+      height: 30px;
+      right: 0;
+      top: 30px;
+      border-radius: 0 4px 4px 0;
+    }
+
+    #btn-up::after {
+      content: '▲';
+    }
+
+    #btn-down::after {
+      content: '▼';
+    }
+
+    #btn-left::after {
+      content: '◄';
+    }
+
+    #btn-right::after {
+      content: '►';
+    }
+
+    #dpad-center {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      top: 30px;
+      left: 30px;
+      background: linear-gradient(145deg, #222, #111);
+      pointer-events: none;
+    }
+
+    #action-btns {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #btn-a {
+      width: 48px;
+      height: 48px;
+      background: radial-gradient(circle at 35% 35%, #cc2222, #880000);
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      outline: none;
+      color: #ffaaaa;
+      font-size: 15px;
+      font-weight: bold;
+      font-family: 'Courier New', monospace;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, .5), inset 0 2px 4px rgba(255, 255, 255, .2), 0 0 0 2px #550000;
+      transition: transform .08s, box-shadow .08s;
+      -webkit-tap-highlight-color: transparent;
+      letter-spacing: 1px;
+    }
+
+    #btn-a:active,
+    #btn-a.pressed {
+      transform: scale(.92) translateY(2px);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, .5), inset 0 1px 2px rgba(255, 255, 255, .1), 0 0 0 2px #550000;
+    }
+
+    #start-select {
+      display: flex;
+      gap: 14px;
+      margin-top: 12px;
+      justify-content: center;
+    }
+
+    .sys-btn {
+      width: 40px;
+      height: 10px;
+      background: linear-gradient(to bottom, #555, #333);
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, .4);
+    }
+
+    #speaker {
+      position: absolute;
+      right: 16px;
+      bottom: 60px;
+      display: grid;
+      grid-template-columns: repeat(4, 4px);
+      gap: 3px;
+      opacity: .4;
+    }
+
+    .spk {
+      width: 4px;
+      height: 4px;
+      background: #666;
+      border-radius: 50%;
+    }
+
+    /* ── BOARDING PASS ─────────────────── */
+    #bp-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .8s ease;
+      padding: 16px;
+    }
+
+    #bp-overlay.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    #album-container {
+      display: flex;
+      gap: 30px;
+      align-items: center;
+      justify-content: center;
+      max-width: 800px;
+      width: 100%;
+      transform: translateY(130%);
+      transition: transform .9s cubic-bezier(.23, 1, .32, 1);
+    }
+
+    #bp-overlay.show #album-container {
+      transform: translateY(0);
+    }
+
+    #photos-area {
+      position: relative;
+      width: 200px;
+      height: 380px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .polaroid {
+      background: white;
+      padding: 8px 8px 20px 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      border-radius: 4px;
+      width: 150px;
+      position: absolute;
+      transition: transform 0.4s cubic-bezier(.175, .885, .32, 1.275), z-index 0.1s;
+      cursor: pointer;
+    }
+
+    .polaroid:hover {
+      transform: scale(1.08) rotate(0deg) !important;
+      z-index: 10 !important;
+    }
+
+    .polaroid svg {
+      width: 134px;
+      height: 100px;
+      background: #f1f2f6;
+      display: block;
+      border: 1px solid #ddd;
+    }
+
+    .polaroid-caption {
+      font-family: 'Outfit', sans-serif;
+      font-size: 9px;
+      font-weight: 800;
+      color: #2f3542;
+      text-align: center;
+      margin-top: 6px;
+    }
+
+    #photo-1 {
+      transform: rotate(-8deg) translate(-10px, -40px);
+      z-index: 1;
+    }
+
+    #photo-2 {
+      transform: rotate(6deg) translate(15px, -10px);
+      z-index: 2;
+    }
+
+    #photo-3 {
+      transform: rotate(-4deg) translate(-5px, 120px);
+      z-index: 3;
+    }
+
+    #bp {
+      background: #fefefe;
+      border-radius: 16px;
+      padding: 32px 28px;
+      max-width: 340px;
+      width: 100%;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, .7), 0 0 0 1px rgba(0, 0, 0, .08);
+      font-family: 'Outfit', sans-serif;
+      position: relative;
+      overflow: hidden;
+      background-image: repeating-linear-gradient(0deg, transparent, transparent 22px, rgba(0, 0, 0, .015) 22px, rgba(0, 0, 0, .015) 23px);
+    }
+
+    #bp::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: linear-gradient(90deg, #ff4757, #ffa502, #2ed573, #0f3460);
+    }
+
+    .tear {
+      border: none;
+      border-top: 2px dashed #ccc;
+      margin: 14px 0;
+    }
+
+    .bp-airline {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #747d8c;
+      margin-top: 14px;
+      margin-bottom: 4px;
+    }
+
+    .bp-title {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f3460;
+      letter-spacing: 1px;
+      margin-bottom: 2px;
+    }
+
+    .bp-sub {
+      text-align: center;
+      font-size: 9px;
+      color: #a4b0be;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .bp-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .bp-field {
+      flex: 1;
+    }
+
+    .bp-lbl {
+      font-size: 8px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: #a4b0be;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .bp-val {
+      font-size: 12px;
+      font-weight: 700;
+      color: #2f3542;
+    }
+
+    .bp-val.big {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f3460;
+    }
+
+    .bp-body {
+      font-size: 10px;
+      color: #2f3542;
+      line-height: 1.6;
+    }
+
+    .bp-body b {
+      color: #ff4757;
+    }
+
+    .bp-fine {
+      font-size: 8.5px;
+      color: #747d8c;
+      line-height: 1.5;
+      font-style: italic;
+    }
+
+    .bp-barcode {
+      font-size: 24px;
+      letter-spacing: 4px;
+      color: #2f3542;
+      text-align: center;
+      margin: 8px 0;
+      font-family: 'Courier New', monospace;
+    }
+
+    .bp-footer {
+      text-align: center;
+      font-size: 11px;
+      color: #0f3460;
+      font-weight: 800;
+      letter-spacing: 1px;
+      margin-top: 4px;
+    }
+
+    .bp-stamp {
+      position: absolute;
+      bottom: 36px;
+      right: 20px;
+      width: 60px;
+      height: 60px;
+      border: 3px double #ff4757;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 800;
+      color: #ff4757;
+      letter-spacing: 1px;
+      text-align: center;
+      transform: rotate(-15deg);
+      opacity: .8;
+      line-height: 1.2;
+    }
+
+    @media (max-height:700px) {
+      #gameboy-shell {
+        padding: 8px 10px 16px 10px;
+      }
+
+      #controls-area {
+        margin-top: 10px;
+      }
+
+      #dpad {
+        width: 78px;
+        height: 78px;
+      }
+
+      .dpad-btn {
+        width: 26px;
+        height: 26px;
+      }
+
+      #btn-up,
+      #btn-down {
+        left: 26px;
+      }
+
+      #btn-left,
+      #btn-right {
+        top: 26px;
+      }
+
+      #dpad-center {
+        width: 26px;
+        height: 26px;
+        top: 26px;
+        left: 26px;
+      }
+
+      #btn-a {
+        width: 40px;
+        height: 40px;
+        font-size: 13px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      #album-container {
+        flex-direction: column-reverse;
+        gap: 20px;
+        align-items: center;
+        max-height: 95vh;
+        overflow-y: auto;
+        padding: 10px;
+      }
+
+      #photos-area {
+        width: 100%;
+        height: 140px;
+        flex-direction: row;
+        justify-content: center;
+        gap: 15px;
+        margin-bottom: 10px;
+      }
+
+      .polaroid {
+        position: relative;
+        width: 100px;
+        padding: 6px 6px 14px 6px;
+      }
+
+      .polaroid svg {
+        width: 88px;
+        height: 66px;
+      }
+
+      .polaroid-caption {
+        font-size: 7px;
+        margin-top: 4px;
+      }
+
+      #photo-1 {
+        transform: rotate(-5deg) translate(0, 0);
+      }
+
+      #photo-2 {
+        transform: rotate(4deg) translate(0, 0);
+      }
+
+      #photo-3 {
+        transform: rotate(-2deg) translate(0, 0);
+      }
+    }
+  </style>
 </head>
+
 <body>
 
-<div id="gameboy-shell">
-  <div id="power-led"></div>
-  <div id="screen-bezel">
-    <canvas id="c" width="160" height="144"></canvas>
+  <div id="gameboy-shell">
+    <div id="power-led"></div>
+    <div id="screen-bezel">
+      <canvas id="c" width="160" height="144"></canvas>
+    </div>
+
+    <div id="controls-area">
+      <div id="dpad">
+        <button class="dpad-btn" id="btn-up" data-dir="u"></button>
+        <button class="dpad-btn" id="btn-left" data-dir="l"></button>
+        <div id="dpad-center"></div>
+        <button class="dpad-btn" id="btn-right" data-dir="r"></button>
+        <button class="dpad-btn" id="btn-down" data-dir="d"></button>
+      </div>
+      <div id="action-btns">
+        <div style="font-size:7px;color:#777;letter-spacing:1px;margin-bottom:4px;">ACTION</div>
+        <button id="btn-a">A</button>
+      </div>
+    </div>
+
+    <div id="start-select">
+      <button class="sys-btn" id="btn-select" title="SELECT"></button>
+      <button class="sys-btn" id="btn-start" title="START"></button>
+    </div>
+
+    <div id="speaker">
+      <div class="spk"></div>
+      <div class="spk"></div>
+      <div class="spk"></div>
+      <div class="spk"></div>
+      <div class="spk"></div>
+      <div class="spk"></div>
+      <div class="spk"></div>
+      <div class="spk"></div>
+      <div class="spk"></div>
+      <div class="spk"></div>
+      <div class="spk"></div>
+      <div class="spk"></div>
+    </div>
   </div>
 
-  <div id="controls-area">
-    <div id="dpad">
-      <button class="dpad-btn" id="btn-up"    data-dir="u"></button>
-      <button class="dpad-btn" id="btn-left"  data-dir="l"></button>
-      <div id="dpad-center"></div>
-      <button class="dpad-btn" id="btn-right" data-dir="r"></button>
-      <button class="dpad-btn" id="btn-down"  data-dir="d"></button>
-    </div>
-    <div id="action-btns">
-      <div style="font-size:7px;color:#777;letter-spacing:1px;margin-bottom:4px;">ACTION</div>
-      <button id="btn-a">A</button>
+  <div id="bp-overlay">
+    <div id="album-container">
+
+      <!-- Polaroid Photos Stack -->
+      <div id="photos-area">
+        <!-- Photo 1: NZ Mountains -->
+        <div class="polaroid" id="photo-1">
+          <svg viewBox="0 0 150 120" style="background:#b4d3e6; border-radius: 2px;">
+            <!-- sky and sun -->
+            <circle cx="120" cy="35" r="10" fill="#fbc531" />
+            <!-- mountains -->
+            <polygon points="0,120 40,50 80,120" fill="#7f8c8d" />
+            <polygon points="40,50 50,67 30,67" fill="#ffffff" />
+            <polygon points="45,120 95,30 150,120" fill="#95a5a6" />
+            <polygon points="95,30 110,57 80,57" fill="#ffffff" />
+            <!-- forest -->
+            <polygon points="10,120 20,95 30,120" fill="#27ae60" />
+            <polygon points="25,120 35,90 45,120" fill="#2e7d32" />
+            <polygon points="120,120 130,100 140,120" fill="#1b5e20" />
+            <!-- snow ground -->
+            <rect x="0" y="110" width="150" height="10" fill="#ffffff" />
+          </svg>
+          <div class="polaroid-caption">NZ winter snow ❄️</div>
+        </div>
+
+        <!-- Photo 2: Kiwi & Champagne -->
+        <div class="polaroid" id="photo-2">
+          <svg viewBox="0 0 150 120" style="background:#f5cd79; border-radius: 2px;">
+            <!-- Kiwi bird -->
+            <ellipse cx="60" cy="75" rx="25" ry="20" fill="#8d6e63" />
+            <circle cx="80" cy="55" r="15" fill="#8d6e63" />
+            <!-- eye -->
+            <circle cx="88" cy="52" r="3" fill="#ffffff" />
+            <circle cx="89" cy="52" r="1.5" fill="#2f3542" />
+            <!-- beak -->
+            <polygon points="93,55 125,58 93,62" fill="#fbc531" />
+            <!-- legs -->
+            <line x1="50" y1="93" x2="50" y2="105" stroke="#2f3542" stroke-width="3" />
+            <line x1="70" y1="93" x2="70" y2="105" stroke="#2f3542" stroke-width="3" />
+            <line x1="45" y1="105" x2="55" y2="105" stroke="#2f3542" stroke-width="3" />
+            <line x1="65" y1="105" x2="75" y2="105" stroke="#2f3542" stroke-width="3" />
+            <!-- champagne flute -->
+            <line x1="110" y1="75" x2="110" y2="100" stroke="#ffffff" stroke-width="2" />
+            <polygon points="103,75 117,75 110,90" fill="rgba(255, 235, 59, 0.6)" stroke="#ffffff" stroke-width="1" />
+            <line x1="103" y1="100" x2="117" y2="100" stroke="#ffffff" stroke-width="2" />
+            <!-- bubbles -->
+            <circle cx="107" cy="70" r="1.5" fill="#ffffff" />
+            <circle cx="112" cy="65" r="1" fill="#ffffff" />
+            <circle cx="110" cy="60" r="1.5" fill="#ffffff" />
+          </svg>
+          <div class="polaroid-caption">Champagne Kiwi 🥂</div>
+        </div>
+
+        <!-- Photo 3: Steaming Meat Pie -->
+        <div class="polaroid" id="photo-3">
+          <svg viewBox="0 0 150 120" style="background:#e8a7a1; border-radius: 2px;">
+            <!-- Plate -->
+            <ellipse cx="75" cy="85" rx="55" ry="15" fill="#f1f2f6" />
+            <ellipse cx="75" cy="83" rx="50" ry="12" fill="#ffffff" />
+            <!-- Pie body -->
+            <path d="M 35,70 Q 75,55 115,70 L 110,80 Q 75,85 40,80 Z" fill="#d2b48c" stroke="#8c6c40"
+              stroke-width="2" />
+            <!-- Pie crust rim -->
+            <ellipse cx="75" cy="70" rx="41" ry="8" fill="#c68a4c" stroke="#8c6c40" stroke-width="2" />
+            <ellipse cx="75" cy="69" rx="38" ry="6" fill="#e5c185" />
+            <!-- steam lines -->
+            <path d="M 65,50 Q 60,40 68,30" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M 77,48 Q 82,38 75,28" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M 89,52 Q 85,42 93,32" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
+          </svg>
+          <div class="polaroid-caption">NZ Hot Pies! 🥧</div>
+        </div>
+      </div>
+
+      <!-- Boarding Pass -->
+      <div id="bp">
+        <div class="bp-airline">✈ MATILDA AIR · NZ WINTER EXPRESS</div>
+        <div class="bp-title">BOARDING PASS APPROVED</div>
+        <div class="bp-sub">CONFIRMATION #MTLD-2026</div>
+        <hr class="tear">
+        <div class="bp-row">
+          <div class="bp-field">
+            <div class="bp-lbl">Passenger</div>
+            <div class="bp-val big">MATILDA</div>
+          </div>
+          <div class="bp-field">
+            <div class="bp-lbl">Status</div>
+            <div class="bp-val" style="color:#2ed573">ABSOLUTE CATCH</div>
+          </div>
+        </div>
+        <div class="bp-row">
+          <div class="bp-field">
+            <div class="bp-lbl">From</div>
+            <div class="bp-val">AUSTRALIA</div>
+          </div>
+          <div class="bp-field">
+            <div class="bp-lbl">To</div>
+            <div class="bp-val">NEW ZEALAND ❄️</div>
+          </div>
+        </div>
+        <div class="bp-row">
+          <div class="bp-field">
+            <div class="bp-lbl">Season</div>
+            <div class="bp-val">NZ WINTER</div>
+          </div>
+          <div class="bp-field">
+            <div class="bp-lbl">Class</div>
+            <div class="bp-val">CERTIFIED ✓</div>
+          </div>
+        </div>
+        <hr class="tear">
+        <div class="bp-lbl" style="margin-bottom:5px">Mission Briefing</div>
+        <div class="bp-body"><b>MISSION:</b> See snow, eat pies, and completely forget about the hospital.</div>
+        <hr class="tear">
+        <div class="bp-lbl" style="margin-bottom:5px">★ Fine Print</div>
+        <div class="bp-fine">Upon return to Australia, the passenger must report to Jack for a mandatory de-briefing.
+          Matilda gets her Champagne, Jack gets his Beer. No exceptions.</div>
+        <hr class="tear">
+        <div class="bp-barcode">|||| | ||||| || |||</div>
+        <div class="bp-footer">HAVE A SAFE TRIP ✈️</div>
+        <button id="bp-restart-btn"
+          style="display:block; margin: 16px auto 0 auto; padding: 10px 20px; background: #ff4757; color: white; border: none; border-radius: 8px; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 11px; cursor: pointer; transition: transform 0.1s, background-color 0.1s; box-shadow: 0 4px 6px rgba(255, 71, 87, 0.2); -webkit-tap-highlight-color: transparent;">PLAY
+          AGAIN 🔄</button>
+        <div class="bp-stamp">APPROVED<br>✓</div>
+      </div>
+
     </div>
   </div>
 
-  <div id="start-select">
-    <button class="sys-btn" title="SELECT"></button>
-    <button class="sys-btn" title="START"></button>
-  </div>
+  <script>
+    /* ═══════════════════════════════════════
+       MATILDA'S INVENTORY PUZZLE
+       Game Boy Color Style - 4 Colour Palette
+       ═══════════════════════════════════════ */
 
-  <div id="speaker">
-    <div class="spk"></div><div class="spk"></div>
-    <div class="spk"></div><div class="spk"></div>
-    <div class="spk"></div><div class="spk"></div>
-    <div class="spk"></div><div class="spk"></div>
-    <div class="spk"></div><div class="spk"></div>
-    <div class="spk"></div><div class="spk"></div>
-  </div>
-</div>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
 
-<!-- BOARDING PASS -->
-<div id="bp-overlay">
-  <div id="bp">
-    <div class="bp-airline">✈ MATILDA AIR · NZ WINTER EXPRESS</div>
-    <div class="bp-title">BOARDING PASS APPROVED</div>
-    <div class="bp-sub">CONFIRMATION #MTLD-2026</div>
-    <hr class="tear">
-    <div class="bp-row">
-      <div class="bp-field"><div class="bp-lbl">Passenger</div><div class="bp-val big">MATILDA</div></div>
-      <div class="bp-field"><div class="bp-lbl">Status</div><div class="bp-val" style="color:#306230">ABSOLUTE CATCH</div></div>
-    </div>
-    <div class="bp-row">
-      <div class="bp-field"><div class="bp-lbl">From</div><div class="bp-val">AUSTRALIA</div></div>
-      <div class="bp-field"><div class="bp-lbl">To</div><div class="bp-val">NEW ZEALAND ❄️</div></div>
-    </div>
-    <div class="bp-row">
-      <div class="bp-field"><div class="bp-lbl">Season</div><div class="bp-val">NZ WINTER</div></div>
-      <div class="bp-field"><div class="bp-lbl">Class</div><div class="bp-val">CERTIFIED ✓</div></div>
-    </div>
-    <hr class="tear">
-    <div class="bp-lbl" style="margin-bottom:5px">Mission Briefing</div>
-    <div class="bp-body"><b>MISSION:</b> See snow, eat pies, and completely forget about the hospital.</div>
-    <hr class="tear">
-    <div class="bp-lbl" style="margin-bottom:5px">★ Fine Print</div>
-    <div class="bp-fine">Upon return to Australia, the passenger must report to Jack for a mandatory de-briefing. Matilda gets her Champagne, Jack gets his Beer. No exceptions.</div>
-    <hr class="tear">
-    <div class="bp-barcode">|||| | ||||| || |||</div>
-    <div class="bp-footer">HAVE A SAFE TRIP ✈️</div>
-    <div class="bp-stamp">APPROVED<br>✓</div>
-  </div>
-</div>
+    // ── Palette (Game Boy Color Retro Palette) ────────────────
+    const C = {
+      // Room/Background
+      wall: '#1b263b',
+      wallStripe: '#415a77',
+      floor: '#d8a068',
+      floorStripe: '#a67c52',
+      baseboard: '#8b5a2b',
 
-<script>
-/* ═══════════════════════════════════════
-   MATILDA'S INVENTORY PUZZLE
-   Game Boy Color Style - 4 Colour Palette
-   ═══════════════════════════════════════ */
+      // Suitcase/Luggage
+      luggageShell: '#1e3d59',
+      luggageInside: '#f5f6fa',
+      luggageGrid: '#dcdde1',
+      luggageZipper: '#ff7f50',
 
-const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
+      // Dialogue Box
+      dlgBg: '#1e272e',
+      dlgBorder: '#fbc531',
+      dlgText: '#ffffff',
+      dlgTextDark: '#a4b0be',
 
-// ── Palette ──────────────────────────────
-const P = {
-  d3: '#0f380f',  // darkest
-  d2: '#306230',  // dark
-  d1: '#8bac0f',  // light
-  d0: '#9bbc0f',  // lightest
-};
+      // Vibrant Item Colors
+      red: '#ff4757',
+      redDark: '#a71d2a',
+      redLight: '#ff6b81',
+      yellow: '#ffa502',
+      orange: '#ff7f50',
+      brown: '#8b5a2b',
+      brownLight: '#cd853f',
+      charcoal: '#2f3542',
+      white: '#ffffff',
+      green: '#2ed573',
+      greenDark: '#26af5f',
+    };
 
-// ── Constants ────────────────────────────
-const W = 160, H = 144;
-const T = 8;               // tile size px (20 cols x 18 rows)
-const COLS = W / T;        // 20
-const ROWS = H / T;        // 18
+    // Standard retro resolution
+    const W = 160, H = 144;
+    const T = 8;               // tile size px (20 cols x 18 rows)
+    const COLS = W / T;        // 20
+    const ROWS = H / T;        // 18
 
-// Grid (luggage) position in tiles
-const GX = 7, GY = 3, GS = 4;
+    // Scale variable for high-res backing store
+    let currentScale = 1;
 
-// ── State machine ────────────────────────
-const ST = { TITLE:0, INTRO:1, PLAYING:2, DIALOGUE:3, VICTORY:4 };
-let state = ST.TITLE;
+    // Grid (luggage) position in tiles
+    const GX = 7, GY = 3, GS = 4;
 
-// ── Grid ─────────────────────────────────
-let grid = [];
-function resetGrid() {
-  grid = Array.from({length:GS}, () => Array(GS).fill(-1));
-}
-resetGrid();
+    // ── State machine ────────────────────────
+    const ST = { TITLE: 0, INTRO: 1, PLAYING: 2, DIALOGUE: 3, VICTORY: 4 };
+    let state = ST.TITLE;
 
-// ── Item definitions ─────────────────────
-// Shapes: array of [col,row] offsets from anchor
-const ITEMS = [
-  {
-    name:'Puffer Jacket', emoji:'🧥', placed:false, placedAt:null,
-    shape:[[0,0],[1,0],[0,1],[1,1]],  // 2x2
-    col:P.d2, outline:P.d3,
-    drawFn: drawJacket,
-  },
-  {
-    name:'Warm Scarf', emoji:'🧣', placed:false, placedAt:null,
-    shape:[[0,0],[0,1],[0,2]],         // 3x1 vertical
-    col:P.d1, outline:P.d3,
-    drawFn: drawScarf,
-  },
-  {
-    name:'Hiking Boots', emoji:'🥾', placed:false, placedAt:null,
-    shape:[[0,0],[0,1],[1,1]],         // L-shape
-    col:P.d2, outline:P.d3,
-    drawFn: drawBoots,
-  },
-];
-
-// Floor item positions (tile coords of anchor)
-const floorPos = [
-  {tx:1, ty:9},
-  {tx:4, ty:9},
-  {tx:12,ty:9},
-];
-let floorItems = [0,1,2]; // indices into ITEMS still on floor
-
-// ── Dialogues ────────────────────────────
-const DLGS = [
-  {
-    animal:'kiwi',
-    lines:[
-      "Hey Matilda! Pack that massive jacket.",
-      "NZ winter is freezing, and we can't have",
-      "Australia's most stunning nurse turning",
-      "into an ice block. Keep your vibe warm!",
-    ],
-  },
-  {
-    animal:'sheep',
-    lines:[
-      "Nice scarf! It matches your dark hair",
-      "perfectly. Honestly, you have such a",
-      "radiant, gorgeous energy... you'll probably",
-      "warm up the whole South Island anyway.",
-    ],
-  },
-  {
-    animal:'kea',
-    lines:[
-      "Boots on! Drop those hospital shifts and",
-      "unleash your AFL energy in nature!",
-      "Have the absolute best time, catch!",
-      "Press 'A' one more time to close luggage.",
-    ],
-  },
-];
-
-const INTRO_DLG = {
-  animal:'none',
-  lines:[
-    "Time to pack for New Zealand, Matilda!",
-    "Use D-pad to move cursor over an item.",
-    "Press A to pick it up, move to luggage,",
-    "then A again to place. A rotates too!",
-  ],
-};
-
-const VICTORY_DLG = {
-  animal:'none',
-  lines:[
-    "All packed! Ready for the snow!",
-    "Press A to seal the luggage and",
-    "collect your boarding pass, Matilda! ✈️",
-  ],
-};
-
-// ── Dialogue state ────────────────────────
-let dlgQueue = [];       // pending dialogues
-let curDlg = null;       // currently showing
-let dlgLines = [];       // processed lines
-let dlgLineIdx = 0;
-let dlgCharIdx = 0;
-let dlgCharTimer = 0;
-let dlgCallback = null;
-let dlgDone = false;
-
-function queueDlg(dlg, cb) {
-  dlgQueue.push({dlg, cb});
-}
-
-function nextDlg() {
-  if (dlgQueue.length === 0) {
-    curDlg = null;
-    if (state === ST.DIALOGUE) state = ST.PLAYING;
-    return;
-  }
-  const {dlg, cb} = dlgQueue.shift();
-  curDlg = dlg;
-  dlgLines = dlg.lines;
-  dlgLineIdx = 0;
-  dlgCharIdx = 0;
-  dlgCharTimer = 0;
-  dlgDone = false;
-  dlgCallback = cb || null;
-  state = ST.DIALOGUE;
-}
-
-// ── Cursor & Held ─────────────────────────
-let cur = {tx:1, ty:9};
-let held = null;   // {itemIdx, shape (copy)}
-let heldRotation = 0;
-
-// ── Input handling ────────────────────────
-function handleBtn(action) {
-  if (state === ST.TITLE) {
-    if (action==='a') {
-      state = ST.PLAYING;
-      // Show intro
-      queueDlg(INTRO_DLG, null);
-      nextDlg();
+    // ── Grid ─────────────────────────────────
+    let grid = [];
+    function resetGrid() {
+      grid = Array.from({ length: GS }, () => Array(GS).fill(-1));
     }
-    return;
-  }
-  if (state === ST.DIALOGUE) {
-    if (action==='a') {
-      const L0 = dlgLines[dlgLineIdx*2]   || '';
-      const L1 = dlgLines[dlgLineIdx*2+1] || '';
-      const full = L0 + (L1?'\n'+L1:'');
-      const hasMorePages = dlgLineIdx*2+2 < dlgLines.length;
+    resetGrid();
 
-      if (dlgCharIdx < full.length) {
-        // Skip to end of this page
-        dlgCharIdx = full.length;
-      } else if (hasMorePages) {
-        // Next page
-        dlgLineIdx++;
-        dlgCharIdx = 0;
-        dlgCharTimer = 0;
-        dlgDone = false;
-      } else {
-        // Last page — dismiss and callback
-        if (dlgCallback) { dlgCallback(); dlgCallback=null; }
-        nextDlg();
-      }
+    // ── Item definitions ─────────────────────
+    // Shapes: array of [col,row] offsets from anchor
+    const ITEMS = [
+      {
+        name: 'Puffer Jacket', emoji: '🧥', placed: false, placedAt: null,
+        shape: [[0, 0], [1, 0], [0, 1], [1, 1]],  // 2x2
+        drawFn: drawJacket,
+      },
+      {
+        name: 'Warm Scarf', emoji: '🧣', placed: false, placedAt: null,
+        shape: [[0, 0], [0, 1], [0, 2]],         // 3x1 vertical
+        drawFn: drawScarf,
+      },
+      {
+        name: 'Hiking Boots', emoji: '🥾', placed: false, placedAt: null,
+        shape: [[0, 0], [0, 1], [1, 1]],         // L-shape
+        drawFn: drawBoots,
+      },
+    ];
+
+    // Floor item positions (tile coords of anchor)
+    const floorPos = [
+      { tx: 1, ty: 9 },
+      { tx: 4, ty: 9 },
+      { tx: 12, ty: 9 },
+    ];
+    let floorItems = [0, 1, 2]; // indices into ITEMS still on floor
+
+    // ── Dialogues ────────────────────────────
+    const DLGS = [
+      {
+        animal: 'kiwi',
+        lines: [
+          "Hey Matilda! Pack that massive jacket.",
+          "NZ winter is freezing, and we can't have",
+          "Australia's most stunning nurse turning",
+          "into an ice block. Keep your vibe warm!",
+        ],
+      },
+      {
+        animal: 'sheep',
+        lines: [
+          "Nice scarf! It matches your dark hair",
+          "perfectly. Honestly, you have such a",
+          "radiant, gorgeous energy... you'll probably",
+          "warm up the whole South Island anyway.",
+        ],
+      },
+      {
+        animal: 'kea',
+        lines: [
+          "Boots on! Drop those hospital shifts and",
+          "unleash your AFL energy in nature!",
+          "Have the absolute best time, catch!",
+          "Press 'A' one more time to close luggage.",
+        ],
+      },
+    ];
+
+    const INTRO_DLG = {
+      animal: 'none',
+      lines: [
+        "Time to pack for New Zealand, Matilda!",
+        "Use D-pad to move cursor over an item.",
+        "Press A to pick it up, move to luggage,",
+        "then A again to place. A rotates too!",
+      ],
+    };
+
+    const VICTORY_DLG = {
+      animal: 'none',
+      lines: [
+        "All packed! Ready for the snow!",
+        "Press A to seal the luggage and",
+        "collect your boarding pass, Matilda! ✈️",
+      ],
+    };
+
+    // ── Dialogue state ────────────────────────
+    let dlgQueue = [];       // pending dialogues
+    let curDlg = null;       // currently showing
+    let dlgLines = [];       // processed lines
+    let dlgLineIdx = 0;
+    let dlgCharIdx = 0;
+    let dlgCharTimer = 0;
+    let dlgCallback = null;
+    let dlgDone = false;
+
+    // ── Transition state & Reset logic ────────
+    let fadeAlpha = 0;
+    let transitionState = 'idle'; // 'idle', 'fading_out', 'fading_in'
+    let nextStateAfterFade = null;
+    let fadeCb = null;
+
+    function changeStateWithFade(ns, cb) {
+      if (transitionState !== 'idle') return;
+      nextStateAfterFade = ns;
+      fadeCb = cb;
+      transitionState = 'fading_out';
     }
-    return;
-  }
-  if (state === ST.VICTORY) {
-    if (action==='a') showBoardingPass();
-    return;
-  }
-  if (state === ST.PLAYING) {
-    if (action==='u') moveCur(0,-1);
-    if (action==='d') moveCur(0, 1);
-    if (action==='l') moveCur(-1,0);
-    if (action==='r') moveCur( 1,0);
-    if (action==='a') pressA();
-  }
-}
 
-function moveCur(dx, dy) {
-  const nx = Math.max(0,Math.min(COLS-1, cur.tx+dx));
-  const ny = Math.max(0,Math.min(ROWS-1, cur.ty+dy));
-  cur.tx = nx; cur.ty = ny;
-}
+    function resetGame() {
+      transitionState = 'idle';
+      fadeAlpha = 0;
+      changeStateWithFade(ST.TITLE, () => {
+        resetGrid();
+        floorItems = [0, 1, 2];
+        ITEMS.forEach(item => {
+          item.placed = false;
+          item.placedAt = null;
+        });
+        held = null;
+        cur = { tx: 1, ty: 9 };
+        dlgQueue = [];
+        curDlg = null;
 
-function pressA() {
-  if (held !== null) {
-    // Try place in grid first
-    if (tryPlace()) return;
-    // Otherwise rotate
-    rotateHeld();
-    return;
-  }
-  // Try pick up floor item
-  for (let ii = floorItems.length-1; ii>=0; ii--) {
-    const itemIdx = floorItems[ii];
-    const item = ITEMS[itemIdx];
-    const fp = floorPos[itemIdx];
-    for (const [sx,sy] of item.shape) {
-      if (fp.tx+sx === cur.tx && fp.ty+sy === cur.ty) {
-        held = { itemIdx, shape: item.shape.map(s=>[...s]) };
-        floorItems.splice(ii,1);
+        // Close boarding pass overlay if open
+        const bpOverlay = document.getElementById('bp-overlay');
+        bpOverlay.classList.remove('show');
+        const shell = document.getElementById('gameboy-shell');
+        shell.style.opacity = '1';
+        shell.style.pointerEvents = 'all';
+      });
+    }
+
+    function queueDlg(dlg, cb) {
+      dlgQueue.push({ dlg, cb });
+    }
+
+    function nextDlg() {
+      if (dlgQueue.length === 0) {
+        curDlg = null;
+        if (state === ST.DIALOGUE) state = ST.PLAYING;
         return;
       }
+      const { dlg, cb } = dlgQueue.shift();
+      curDlg = dlg;
+      dlgLines = dlg.lines;
+      dlgLineIdx = 0;
+      dlgCharIdx = 0;
+      dlgCharTimer = 0;
+      dlgDone = false;
+      dlgCallback = cb || null;
+      state = ST.DIALOGUE;
     }
-  }
-}
 
-function rotateHeld() {
-  // 90° CW: [x,y] -> [y,-x], then normalise
-  const r = held.shape.map(([x,y])=>[y,-x]);
-  const minX = Math.min(...r.map(s=>s[0]));
-  const minY = Math.min(...r.map(s=>s[1]));
-  held.shape = r.map(([x,y])=>[x-minX, y-minY]);
-}
+    // ── Cursor & Held ─────────────────────────
+    let cur = { tx: 1, ty: 9 };
+    let held = null;   // {itemIdx, shape (copy)}
+    let heldRotation = 0;
 
-function tryPlace() {
-  const relX = cur.tx - GX;
-  const relY = cur.ty - GY;
-  // Validate
-  for (const [sx,sy] of held.shape) {
-    const gx = relX+sx, gy = relY+sy;
-    if (gx<0||gx>=GS||gy<0||gy>=GS) return false;
-    if (grid[gy][gx] !== -1) return false;
-  }
-  // Place!
-  const idx = held.itemIdx;
-  for (const [sx,sy] of held.shape) {
-    grid[relY+sy][relX+sx] = idx;
-  }
-  ITEMS[idx].placed = true;
-  ITEMS[idx].placedAt = {tx:cur.tx, ty:cur.ty, shape: held.shape.map(s=>[...s])};
-  held = null;
+    // ── Input handling ────────────────────────
+    function handleBtn(action) {
+      if (state === ST.TITLE) {
+        if (action === 'a') {
+          changeStateWithFade(ST.PLAYING, () => {
+            queueDlg(INTRO_DLG, null);
+            nextDlg();
+          });
+        }
+        return;
+      }
+      if (state === ST.DIALOGUE) {
+        if (action === 'a') {
+          const L0 = dlgLines[dlgLineIdx * 2] || '';
+          const L1 = dlgLines[dlgLineIdx * 2 + 1] || '';
+          const full = L0 + (L1 ? '\n' + L1 : '');
+          const hasMorePages = dlgLineIdx * 2 + 2 < dlgLines.length;
 
-  // Show dialogue
-  const dlg = DLGS[idx];
-  queueDlg(dlg, () => {
-    // After this item's dialogue, check victory
-    if (ITEMS.every(it=>it.placed)) {
-      queueDlg(VICTORY_DLG, () => { state = ST.VICTORY; });
-      nextDlg();
-    }
-  });
-  nextDlg();
-  return true;
-}
-
-// ── Keyboard ──────────────────────────────
-document.addEventListener('keydown', e => {
-  const map = {ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',
-               'a':'a','A':'a','z':'a','Z':'a',' ':'a','Enter':'a'};
-  if (map[e.key]) { e.preventDefault(); handleBtn(map[e.key]); }
-});
-
-// ── D-pad touch/mouse ─────────────────────
-document.querySelectorAll('.dpad-btn').forEach(btn => {
-  const dir = btn.dataset.dir;
-  let itv=null;
-  const fire = () => handleBtn(dir);
-  const press = () => {
-    btn.classList.add('pressed');
-    fire();
-    itv = setInterval(fire, 150);
-  };
-  const release = () => {
-    btn.classList.remove('pressed');
-    clearInterval(itv); itv=null;
-  };
-  btn.addEventListener('touchstart',e=>{e.preventDefault();press();},{passive:false});
-  btn.addEventListener('touchend',  e=>{e.preventDefault();release();},{passive:false});
-  btn.addEventListener('mousedown', press);
-  btn.addEventListener('mouseup',   release);
-  btn.addEventListener('mouseleave',release);
-});
-
-const btnA = document.getElementById('btn-a');
-btnA.addEventListener('touchstart',e=>{e.preventDefault();btnA.classList.add('pressed');handleBtn('a');},{passive:false});
-btnA.addEventListener('touchend',  e=>{e.preventDefault();btnA.classList.remove('pressed');},{passive:false});
-btnA.addEventListener('mousedown',()=>{btnA.classList.add('pressed');handleBtn('a');});
-btnA.addEventListener('mouseup',  ()=>btnA.classList.remove('pressed'));
-
-document.addEventListener('contextmenu',e=>e.preventDefault());
-
-// ═══════════════════════════════════════════
-//  PIXEL ART DRAWING
-// ═══════════════════════════════════════════
-
-// Helper: fill a pixel rect (px coords)
-function px(x,y,w,h,col) {
-  ctx.fillStyle=col||ctx.fillStyle;
-  ctx.fillRect(x,y,w,h);
-}
-
-// ── Item Pixel Art ────────────────────────
-// Each function draws at PIXEL coords (not tile coords)
-// Bounding box = shape bounding box * T pixels
-
-function drawJacket(bx, by) {
-  // 2x2 = 16x16px bounding box
-  // Main body
-  px(bx,  by,   16, 16, P.d2);
-  // Collar notch
-  px(bx+4,by,    3,  3, P.d1);
-  px(bx+9,by,    3,  3, P.d1);
-  // Zipper
-  px(bx+7,by+2,  2, 12, P.d3);
-  px(bx+7,by+2,  2,  2, P.d1);
-  px(bx+7,by+6,  2,  2, P.d1);
-  px(bx+7,by+10, 2,  2, P.d1);
-  // Sleeve seams
-  px(bx,  by+5,  2,  6, P.d3);
-  px(bx+14,by+5, 2,  6, P.d3);
-  // Pockets
-  px(bx+1, by+10, 5,  4, P.d3);
-  px(bx+10,by+10, 5,  4, P.d3);
-  px(bx+2, by+11, 3,  2, P.d1);
-  px(bx+11,by+11, 3,  2, P.d1);
-  // Cuffs
-  px(bx,  by+10, 2,  2, P.d1);
-  px(bx+14,by+10, 2,  2, P.d1);
-  // Outline
-  ctx.strokeStyle=P.d3; ctx.lineWidth=1;
-  ctx.strokeRect(bx+.5,by+.5,15,15);
-}
-
-function drawScarf(bx, by) {
-  // 1x3 = 8x24px
-  // Stripes
-  px(bx,by,   8, 8, P.d1);
-  px(bx,by+8, 8, 8, P.d2);
-  px(bx,by+16,8, 8, P.d1);
-  // Knit texture
-  for(let i=0;i<3;i++){
-    const oy=by+i*8;
-    px(bx+2,oy+2, 2,2, P.d3);
-    px(bx+5,oy+2, 2,2, P.d3);
-    px(bx+1,oy+5, 2,2, P.d3);
-    px(bx+5,oy+5, 2,2, P.d3);
-  }
-  // Side stripe
-  px(bx,by,   1,24,P.d3);
-  px(bx+7,by, 1,24,P.d3);
-  // Fringe bottom
-  for(let f=0;f<4;f++){
-    px(bx+1+f*2,by+22, 1,3, P.d3);
-  }
-  ctx.strokeStyle=P.d3; ctx.lineWidth=1;
-  ctx.strokeRect(bx+.5,by+.5,7,23);
-}
-
-function drawBoots(bx, by) {
-  // L-shape: (0,0),(0,1),(1,1) = shaft 8x16, foot 8x8 at right-bottom
-  // Shaft (col 0, rows 0-1)
-  px(bx,   by,    8, 16, P.d2);
-  // Foot (col 1, row 1)
-  px(bx+8, by+8,  8,  8, P.d2);
-  // Laces on shaft
-  for(let i=0;i<3;i++){
-    px(bx+1,by+1+i*4, 6,2, P.d1);
-    px(bx+2,by+2+i*4, 1,1, P.d3);
-    px(bx+5,by+2+i*4, 1,1, P.d3);
-  }
-  // Ankle band
-  px(bx,by+12, 8,2, P.d1);
-  // Toe cap
-  px(bx+10,by+8,  5,4, P.d3);
-  px(bx+11,by+9,  3,2, P.d1);
-  // Sole
-  px(bx,   by+14, 8,2, P.d3);
-  px(bx+8, by+14, 8,2, P.d3);
-  // Outlines
-  ctx.strokeStyle=P.d3; ctx.lineWidth=1;
-  ctx.strokeRect(bx+.5,by+.5,7,15);
-  ctx.strokeRect(bx+8.5,by+8.5,7,7);
-}
-
-// ── Animal Pixel Art (in dialogue box) ───
-function drawKiwi(bx, by) {
-  // ~16x16 kiwi bird silhouette
-  px(bx+4, by+6,  9,5,  P.d2);
-  px(bx+3, by+8,  11,4, P.d2);
-  px(bx+4, by+4,  6,3,  P.d2);
-  px(bx+5, by+3,  4,2,  P.d2);
-  // beak
-  px(bx+10,by+4,  5,1,  P.d3);
-  px(bx+11,by+5,  4,1,  P.d3);
-  // eye
-  px(bx+8, by+4,  2,2,  P.d0);
-  px(bx+9, by+5,  1,1,  P.d3);
-  // legs
-  px(bx+5, by+12, 2,3,  P.d3);
-  px(bx+9, by+12, 2,3,  P.d3);
-  px(bx+4, by+14, 3,1,  P.d3);
-  px(bx+8, by+14, 3,1,  P.d3);
-}
-
-function drawSheep(bx, by) {
-  // fluffy body
-  px(bx+2, by+6,  12,7,  P.d0);
-  px(bx+1, by+8,  14,4,  P.d0);
-  // wool bumps
-  px(bx+2, by+6,  3,3,   P.d1);
-  px(bx+7, by+6,  3,3,   P.d1);
-  px(bx+12,by+6,  2,3,   P.d1);
-  // head
-  px(bx+5, by+2,  6,5,   P.d1);
-  px(bx+4, by+3,  8,3,   P.d1);
-  // ears
-  px(bx+3, by+3,  2,2,   P.d2);
-  px(bx+11,by+3,  2,2,   P.d2);
-  // eyes & nose
-  px(bx+6, by+4,  2,2,   P.d3);
-  px(bx+9, by+4,  2,2,   P.d3);
-  px(bx+7, by+6,  2,1,   P.d3);
-  // legs
-  px(bx+4, by+13, 2,3,   P.d2);
-  px(bx+7, by+13, 2,3,   P.d2);
-  px(bx+10,by+13, 2,3,   P.d2);
-}
-
-function drawKea(bx, by) {
-  // parrot body
-  px(bx+3, by+5,  10,7,  P.d2);
-  px(bx+2, by+7,  12,4,  P.d2);
-  // wings
-  px(bx+2, by+6,  5,5,   P.d1);
-  px(bx+10,by+6,  4,5,   P.d1);
-  // head
-  px(bx+5, by+2,  6,4,   P.d2);
-  px(bx+4, by+3,  8,3,   P.d2);
-  // hooked beak
-  px(bx+10,by+3,  4,2,   P.d3);
-  px(bx+12,by+5,  2,1,   P.d3);
-  // eye
-  px(bx+8, by+3,  2,2,   P.d0);
-  px(bx+9, by+4,  1,1,   P.d3);
-  // belly flash (red-ish = darkest to simulate)
-  px(bx+5, by+9,  6,2,   P.d3);
-  // feet
-  px(bx+5, by+12, 2,3,   P.d3);
-  px(bx+9, by+12, 2,3,   P.d3);
-  px(bx+4, by+15, 3,1,   P.d3);
-  px(bx+8, by+15, 3,1,   P.d3);
-}
-
-// ═══════════════════════════════════════════
-//  SCENE DRAWING
-// ═══════════════════════════════════════════
-
-function drawBackground() {
-  // Sky / wall
-  ctx.fillStyle=P.d1;
-  ctx.fillRect(0,0,W,H*0.45);
-  // Wallpaper stripe
-  ctx.fillStyle=P.d2;
-  for(let y=4;y<H*.45;y+=8) ctx.fillRect(0,y,W,1);
-  // Wallpaper dots
-  ctx.fillStyle=P.d3;
-  for(let r=0;r<5;r++) for(let c=1;c<20;c+=2) ctx.fillRect(c*8+2,r*8+2,2,2);
-
-  // Floor
-  ctx.fillStyle=P.d0;
-  ctx.fillRect(0,H*.45,W,H*.55);
-  // Floor planks
-  ctx.fillStyle=P.d1;
-  for(let y=H*.45;y<H;y+=8) ctx.fillRect(0,y,W,1);
-  for(let x=0;x<W;x+=24) ctx.fillRect(x,H*.45,1,H*.55);
-
-  // Baseboard
-  ctx.fillStyle=P.d2;
-  ctx.fillRect(0,H*.45,W,3);
-
-  // Window (top left)
-  ctx.fillStyle=P.d3; ctx.fillRect(6,4,30,28);
-  ctx.fillStyle=P.d0; ctx.fillRect(8,6,26,24);
-  ctx.fillStyle=P.d1; ctx.fillRect(8,6,13,24);
-  ctx.fillStyle=P.d3; ctx.fillRect(21,6,1,24); ctx.fillRect(8,17,26,1);
-  // Snow outside window
-  ctx.fillStyle=P.d0;
-  [[10,9],[16,13],[26,8],[30,14]].forEach(([x,y])=>ctx.fillRect(x,y,2,2));
-
-  // Side table
-  ctx.fillStyle=P.d2;
-  ctx.fillRect(120,34,34,4);
-  ctx.fillRect(122,38,3,14);
-  ctx.fillRect(149,38,3,14);
-  // Mug
-  ctx.fillStyle=P.d3; ctx.fillRect(133,26,8,8); ctx.fillRect(141,28,3,4);
-  ctx.fillStyle=P.d0; ctx.fillRect(134,27,6,6);
-  ctx.fillStyle=P.d1; ctx.fillRect(135,23,1,4); ctx.fillRect(137,22,1,4);
-}
-
-function drawLuggage() {
-  const bx = GX*T - 3;
-  const by = GY*T - 6;
-  const bw = GS*T + 6;
-  const bh = GS*T + 14;
-
-  // Shell
-  ctx.fillStyle=P.d2;
-  ctx.fillRect(bx,by,bw,bh);
-  // Edges
-  ctx.fillStyle=P.d3;
-  ctx.fillRect(bx,by,  bw,3);
-  ctx.fillRect(bx,by+bh-3,bw,3);
-  ctx.fillRect(bx,by,  3,bh);
-  ctx.fillRect(bx+bw-3,by,3,bh);
-  // Handle
-  ctx.fillStyle=P.d3;
-  ctx.fillRect(bx+bw/2-7,by-8,4,9);
-  ctx.fillRect(bx+bw/2+3,by-8,4,9);
-  ctx.fillRect(bx+bw/2-7,by-9,14,3);
-  // Zipper stripe
-  ctx.fillStyle=P.d0;
-  ctx.fillRect(bx+3,by+bh/2-1,bw-6,2);
-  ctx.fillStyle=P.d3;
-  for(let i=0;i<7;i++) ctx.fillRect(bx+5+i*5,by+bh/2-1,2,2);
-
-  // Grid cells
-  for(let r=0;r<GS;r++) for(let c=0;c<GS;c++) {
-    const cx=GX*T+c*T, cy=GY*T+r*T;
-    ctx.fillStyle = grid[r][c]!==-1 ? P.d2 : P.d0;
-    ctx.fillRect(cx+1,cy+1,T-2,T-2);
-    ctx.strokeStyle=P.d2; ctx.lineWidth=.5;
-    ctx.strokeRect(cx+.5,cy+.5,T-1,T-1);
-  }
-}
-
-function drawPlacedItems() {
-  // Draw coloured tiles for placed item cells
-  const cols = [P.d2, P.d1, P.d3];
-  for(let r=0;r<GS;r++) for(let c=0;c<GS;c++) {
-    const idx=grid[r][c];
-    if(idx===-1) continue;
-    ctx.fillStyle=cols[idx];
-    ctx.fillRect(GX*T+c*T+1,GY*T+r*T+1,T-2,T-2);
-  }
-  // Redraw item pixel art over grid area
-  for(const item of ITEMS) {
-    if(!item.placed||!item.placedAt) continue;
-    const bx = item.placedAt.tx*T;
-    const by = item.placedAt.ty*T;
-    item.drawFn(bx,by);
-  }
-}
-
-function drawFloorItems() {
-  for(const idx of floorItems) {
-    const item=ITEMS[idx];
-    const fp=floorPos[idx];
-    item.drawFn(fp.tx*T, fp.ty*T);
-    // Label
-    ctx.fillStyle=P.d3;
-    ctx.font='4px "Courier New",monospace';
-    ctx.textAlign='center';
-    const bbox = getBBox(fp.tx,fp.ty,item.shape);
-    ctx.fillText(item.emoji+' '+item.name, bbox.cx*T, (bbox.maxY+1)*T+5);
-  }
-  ctx.textAlign='left';
-}
-
-function getBBox(tx,ty,shape){
-  const xs=shape.map(s=>tx+s[0]);
-  const ys=shape.map(s=>ty+s[1]);
-  return {
-    minX:Math.min(...xs),maxX:Math.max(...xs)+1,
-    minY:Math.min(...ys),maxY:Math.max(...ys)+1,
-    cx:(Math.min(...xs)+Math.max(...xs)+1)/2,
-  };
-}
-
-function drawHeld() {
-  if(held===null) return;
-  const item=ITEMS[held.itemIdx];
-  // Shadow cells
-  ctx.globalAlpha=.7;
-  for(const [sx,sy] of held.shape){
-    ctx.fillStyle=P.d1;
-    ctx.fillRect((cur.tx+sx)*T,(cur.ty+sy)*T,T,T);
-    ctx.strokeStyle=P.d3; ctx.lineWidth=1;
-    ctx.strokeRect((cur.tx+sx)*T+.5,(cur.ty+sy)*T+.5,T-1,T-1);
-  }
-  // Draw item
-  item.drawFn(cur.tx*T, cur.ty*T);
-  ctx.globalAlpha=1;
-
-  // Placement preview
-  const relX=cur.tx-GX, relY=cur.ty-GY;
-  let canDrop=true;
-  for(const [sx,sy] of held.shape){
-    const gx=relX+sx,gy=relY+sy;
-    if(gx<0||gx>=GS||gy<0||gy>=GS||grid[gy][gx]!==-1){canDrop=false;break;}
-  }
-  if(canDrop){
-    ctx.globalAlpha=.25;
-    for(const [sx,sy] of held.shape){
-      const gx=relX+sx,gy=relY+sy;
-      if(gx>=0&&gx<GS&&gy>=0&&gy<GS){
-        ctx.fillStyle=P.d0;
-        ctx.fillRect((GX+gx)*T,(GY+gy)*T,T,T);
+          if (dlgCharIdx < full.length) {
+            // Skip to end of this page
+            dlgCharIdx = full.length;
+          } else if (hasMorePages) {
+            // Next page
+            dlgLineIdx++;
+            dlgCharIdx = 0;
+            dlgCharTimer = 0;
+            dlgDone = false;
+          } else {
+            // Last page — dismiss and callback
+            if (dlgCallback) { dlgCallback(); dlgCallback = null; }
+            nextDlg();
+          }
+        }
+        return;
+      }
+      if (state === ST.VICTORY) {
+        if (action === 'a') {
+          changeStateWithFade(ST.VICTORY, () => {
+            showBoardingPass();
+          });
+        }
+        return;
+      }
+      if (state === ST.PLAYING) {
+        if (action === 'u') moveCur(0, -1);
+        if (action === 'd') moveCur(0, 1);
+        if (action === 'l') moveCur(-1, 0);
+        if (action === 'r') moveCur(1, 0);
+        if (action === 'a') pressA();
       }
     }
-    ctx.globalAlpha=1;
-  }
-}
 
-function drawCursor() {
-  if(state!==ST.PLAYING) return;
-  const blink=Math.floor(Date.now()/350)%2===0;
-  if(!blink&&held===null) return;
-  const px2=cur.tx*T, py2=cur.ty*T;
-  const col=held!==null ? P.d0 : P.d3;
-  ctx.strokeStyle=col; ctx.lineWidth=1.5;
-  ctx.strokeRect(px2+1.5,py2+1.5,T-3,T-3);
-  ctx.fillStyle=col;
-  // corners
-  [[0,0],[T,0],[0,T],[T,T]].forEach(([ox,oy])=>{
-    ctx.fillRect(px2+ox-(ox?3:0),py2+oy-(oy?1:0),3,1);
-    ctx.fillRect(px2+ox-(ox?1:0),py2+oy-(oy?3:0),1,3);
-  });
-}
-
-function drawHUD() {
-  // Top bar
-  ctx.fillStyle=P.d3;
-  ctx.fillRect(0,0,W,8);
-  ctx.fillStyle=P.d0;
-  ctx.font='5px "Courier New",monospace';
-  const packed=ITEMS.filter(i=>i.placed).length;
-  ctx.fillText(`PACKED:${packed}/3`,2,6);
-  // Hint
-  if(held!==null){
-    ctx.fillStyle=P.d1;
-    ctx.fillText('[A]PLACE [A]ROTATE',60,6);
-  } else {
-    ctx.fillStyle=P.d2;
-    ctx.fillText('MATILDA\'S LUGGAGE',56,6);
-  }
-}
-
-// ── Dialogue Box ──────────────────────────
-function updateDlgText() {
-  if(!curDlg) return;
-  const L0 = dlgLines[dlgLineIdx*2]   || '';
-  const L1 = dlgLines[dlgLineIdx*2+1] || '';
-  const full = L0 + (L1?'\n'+L1:'');
-  dlgCharTimer++;
-  if(dlgCharTimer%2===0 && dlgCharIdx < full.length) dlgCharIdx++;
-  dlgDone = dlgCharIdx >= full.length;
-}
-
-function drawDialogueBox() {
-  if(!curDlg) return;
-  const bx=0, by=H-42, bw=W, bh=42;
-  // Box
-  ctx.fillStyle=P.d3; ctx.fillRect(bx,by,bw,bh);
-  ctx.fillStyle=P.d0; ctx.fillRect(bx+2,by+2,bw-4,bh-4);
-  ctx.fillStyle=P.d2; ctx.fillRect(bx+3,by+3,bw-6,bh-6);
-
-  // Animal portrait (16x16)
-  const ax=bx+4, ay=by+4;
-  ctx.fillStyle=P.d3; ctx.fillRect(ax-1,ay-1,18,18);
-  ctx.fillStyle=P.d0; ctx.fillRect(ax,ay,16,16);
-  if(curDlg.animal==='kiwi')  drawKiwi(ax,ay);
-  if(curDlg.animal==='sheep') drawSheep(ax,ay);
-  if(curDlg.animal==='kea')   drawKea(ax,ay);
-
-  // Text (right of portrait)
-  const tx2=ax+20, ty2=by+10, tw=bw-tx2-4;
-  const L0 = dlgLines[dlgLineIdx*2]   || '';
-  const L1 = dlgLines[dlgLineIdx*2+1] || '';
-  const full = L0 + (L1?'\n'+L1:'');
-  const shown = full.substring(0,dlgCharIdx);
-  ctx.fillStyle=P.d0;
-  ctx.font='5px "Courier New",monospace';
-  const showLines = shown.split('\n');
-  showLines.forEach((line,i)=> ctx.fillText(line,tx2,ty2+i*8));
-
-  // "More" or "OK" arrow
-  const ready = dlgCharIdx >= full.length;
-  if(ready) {
-    const blink=Math.floor(Date.now()/350)%2===0;
-    if(blink){
-      ctx.fillStyle=P.d0;
-      const hasMorePages = dlgLineIdx*2+2 < dlgLines.length;
-      ctx.fillText(hasMorePages ? '▼' : '►', bw-12, by+bh-4);
+    function moveCur(dx, dy) {
+      const nx = Math.max(0, Math.min(COLS - 1, cur.tx + dx));
+      const ny = Math.max(0, Math.min(ROWS - 1, cur.ty + dy));
+      cur.tx = nx; cur.ty = ny;
     }
-  }
-}
 
-// ── Title Screen ──────────────────────────
-function drawTitle() {
-  // Sky
-  ctx.fillStyle=P.d3; ctx.fillRect(0,0,W,H);
-  // Stars
-  ctx.fillStyle=P.d1;
-  [[10,8],[35,15],[55,5],[90,12],[120,8],[148,18],[25,30],[105,25]].forEach(([x,y])=>ctx.fillRect(x,y,2,2));
-  // Mountains
-  ctx.fillStyle=P.d2;
-  // Left
-  ctx.beginPath();ctx.moveTo(0,90);ctx.lineTo(45,28);ctx.lineTo(90,90);ctx.fill();
-  // Right
-  ctx.beginPath();ctx.moveTo(75,90);ctx.lineTo(118,32);ctx.lineTo(162,90);ctx.fill();
-  // Snow caps
-  ctx.fillStyle=P.d0;
-  ctx.beginPath();ctx.moveTo(45,28);ctx.lineTo(34,54);ctx.lineTo(56,54);ctx.fill();
-  ctx.beginPath();ctx.moveTo(118,32);ctx.lineTo(107,56);ctx.lineTo(129,56);ctx.fill();
-  // Ground
-  ctx.fillStyle=P.d2; ctx.fillRect(0,90,W,H-90);
-  ctx.fillStyle=P.d0; ctx.fillRect(0,90,W,3);
-  // Trees
-  const tree=(x,y)=>{
-    ctx.fillStyle=P.d3;ctx.fillRect(x+3,y+6,3,5);
-    ctx.fillStyle=P.d2;
-    ctx.fillRect(x,y+4,9,4);ctx.fillRect(x+2,y+2,5,3);ctx.fillRect(x+3,y,3,3);
-  };
-  tree(14,84);tree(128,82);tree(143,87);
+    function pressA() {
+      if (held !== null) {
+        // Try place in grid first
+        if (tryPlace()) return;
+        // Otherwise rotate
+        rotateHeld();
+        return;
+      }
 
-  // Title box
-  ctx.fillStyle=P.d3; ctx.fillRect(12,44,W-24,30);
-  ctx.fillStyle=P.d0; ctx.fillRect(14,46,W-28,26);
-  ctx.fillStyle=P.d2; ctx.fillRect(15,47,W-30,24);
+      // Try pick up placed item from grid
+      const relX = cur.tx - GX;
+      const relY = cur.ty - GY;
+      if (relX >= 0 && relX < GS && relY >= 0 && relY < GS) {
+        const itemIdx = grid[relY][relX];
+        if (itemIdx !== -1) {
+          const item = ITEMS[itemIdx];
+          held = { itemIdx, shape: item.placedAt.shape.map(s => [...s]) };
 
-  ctx.fillStyle=P.d0; ctx.textAlign='center';
-  ctx.font='bold 7px "Courier New",monospace';
-  ctx.fillText("MATILDA'S", W/2, 59);
-  ctx.font='bold 6px "Courier New",monospace';
-  ctx.fillText("INVENTORY PUZZLE", W/2, 68);
+          // Clear from grid
+          for (let r = 0; r < GS; r++) {
+            for (let c = 0; c < GS; c++) {
+              if (grid[r][c] === itemIdx) grid[r][c] = -1;
+            }
+          }
+          item.placed = false;
+          item.placedAt = null;
+          return;
+        }
+      }
 
-  // Luggage icon
-  ctx.fillStyle=P.d1; ctx.fillRect(W/2-8,48,16,10);
-  ctx.fillStyle=P.d3; ctx.fillRect(W/2-8,48,16,2); ctx.fillRect(W/2-8,56,16,2);
-  ctx.fillRect(W/2-3,46,6,3);
+      // Try pick up floor item
+      for (let ii = floorItems.length - 1; ii >= 0; ii--) {
+        const itemIdx = floorItems[ii];
+        const item = ITEMS[itemIdx];
+        const fp = floorPos[itemIdx];
+        for (const [sx, sy] of item.shape) {
+          if (fp.tx + sx === cur.tx && fp.ty + sy === cur.ty) {
+            held = { itemIdx, shape: item.shape.map(s => [...s]) };
+            floorItems.splice(ii, 1);
+            return;
+          }
+        }
+      }
+    }
 
-  // Blink "press A"
-  if(Math.floor(Date.now()/500)%2===0){
-    ctx.fillStyle=P.d0; ctx.font='5px "Courier New",monospace';
-    ctx.fillText('PRESS A TO START', W/2, 110);
-  }
+    function rotateHeld() {
+      // 90° CW: [x,y] -> [y,-x], then normalise
+      const r = held.shape.map(([x, y]) => [y, -x]);
+      const minX = Math.min(...r.map(s => s[0]));
+      const minY = Math.min(...r.map(s => s[1]));
+      held.shape = r.map(([x, y]) => [x - minX, y - minY]);
+    }
 
-  // Bottom kiwi watermark
-  ctx.globalAlpha=.4; drawKiwi(6, H-22); ctx.globalAlpha=1;
-  // NZ flag hint
-  ctx.fillStyle=P.d2; ctx.font='5px "Courier New",monospace'; ctx.textAlign='left';
-  ctx.fillText('A game for Matilda  ❄️🥝', 26, H-8);
-  ctx.textAlign='left';
-}
+    function tryPlace() {
+      const relX = cur.tx - GX;
+      const relY = cur.ty - GY;
+      // Validate
+      for (const [sx, sy] of held.shape) {
+        const gx = relX + sx, gy = relY + sy;
+        if (gx < 0 || gx >= GS || gy < 0 || gy >= GS) return false;
+        if (grid[gy][gx] !== -1) return false;
+      }
+      // Place!
+      const idx = held.itemIdx;
+      for (const [sx, sy] of held.shape) {
+        grid[relY + sy][relX + sx] = idx;
+      }
+      ITEMS[idx].placed = true;
+      ITEMS[idx].placedAt = { tx: cur.tx, ty: cur.ty, shape: held.shape.map(s => [...s]) };
+      held = null;
 
-// ── Victory Screen ────────────────────────
-function drawVictory() {
-  ctx.fillStyle=Math.floor(Date.now()/300)%2===0?P.d0:P.d1;
-  ctx.fillRect(0,0,W,H);
-  ctx.fillStyle=P.d3; ctx.textAlign='center';
-  ctx.font='bold 8px "Courier New",monospace';
-  ctx.fillText('BAG PACKED!', W/2, 28);
-  ctx.font='5px "Courier New",monospace';
-  ctx.fillText('EVERYTHING FITS!', W/2, 40);
+      // Show dialogue
+      const dlg = DLGS[idx];
+      queueDlg(dlg, () => {
+        // After this item's dialogue, check victory
+        if (ITEMS.every(it => it.placed)) {
+          queueDlg(VICTORY_DLG, () => {
+            changeStateWithFade(ST.VICTORY);
+          });
+        }
+      });
+      nextDlg();
+      return true;
+    }
 
-  // Luggage
-  ctx.fillStyle=P.d2; ctx.fillRect(40,52,80,52);
-  ctx.fillStyle=P.d3;
-  ctx.fillRect(40,52,80,4); ctx.fillRect(40,100,80,4);
-  ctx.fillStyle=P.d0; ctx.fillRect(40,76,80,2);
-  // Handle
-  ctx.fillStyle=P.d3; ctx.fillRect(74,44,5,10); ctx.fillRect(83,44,5,10); ctx.fillRect(74,43,14,4);
-  // Check
-  ctx.fillStyle=P.d0; ctx.font='bold 18px "Courier New",monospace';
-  ctx.fillText('✓',W/2,82);
+    // ── Keyboard ──────────────────────────────
+    document.addEventListener('keydown', e => {
+      const map = {
+        ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r',
+        'a': 'a', 'A': 'a', 'z': 'a', 'Z': 'a', ' ': 'a', 'Enter': 'a'
+      };
+      if (map[e.key]) {
+        e.preventDefault();
+        handleBtn(map[e.key]);
+      } else if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        resetGame();
+      }
+    });
 
-  ctx.fillStyle=P.d3; ctx.font='5px "Courier New",monospace';
-  const blink=Math.floor(Date.now()/500)%2===0;
-  if(blink) ctx.fillText("PRESS A FOR BOARDING PASS",W/2,120);
-  ctx.textAlign='left';
-}
+    // ── System Buttons ────────────────────────
+    const btnSelect = document.getElementById('btn-select');
+    const btnStart = document.getElementById('btn-start');
+    [btnSelect, btnStart].forEach(btn => {
+      if (btn) {
+        btn.addEventListener('click', e => {
+          e.preventDefault();
+          resetGame();
+        });
+      }
+    });
 
-// ── Boarding pass ─────────────────────────
-function showBoardingPass(){
-  document.getElementById('bp-overlay').classList.add('show');
-  document.getElementById('gameboy-shell').style.opacity='0.15';
-  document.getElementById('gameboy-shell').style.pointerEvents='none';
-}
+    // ── Boarding Pass Restart ─────────────────
+    const bpRestart = document.getElementById('bp-restart-btn');
+    if (bpRestart) {
+      bpRestart.addEventListener('click', e => {
+        e.preventDefault();
+        resetGame();
+      });
+    }
 
-// ═══════════════════════════════════════════
-//  MAIN LOOP
-// ═══════════════════════════════════════════
+    // ── D-pad touch/mouse ─────────────────────
+    document.querySelectorAll('.dpad-btn').forEach(btn => {
+      const dir = btn.dataset.dir;
+      let itv = null;
+      const fire = () => handleBtn(dir);
+      const press = () => {
+        btn.classList.add('pressed');
+        fire();
+        itv = setInterval(fire, 150);
+      };
+      const release = () => {
+        btn.classList.remove('pressed');
+        clearInterval(itv); itv = null;
+      };
+      btn.addEventListener('touchstart', e => { e.preventDefault(); press(); }, { passive: false });
+      btn.addEventListener('touchend', e => { e.preventDefault(); release(); }, { passive: false });
+      btn.addEventListener('mousedown', press);
+      btn.addEventListener('mouseup', release);
+      btn.addEventListener('mouseleave', release);
+    });
 
-function loop() {
-  ctx.clearRect(0,0,W,H);
+    const btnA = document.getElementById('btn-a');
+    btnA.addEventListener('touchstart', e => { e.preventDefault(); btnA.classList.add('pressed'); handleBtn('a'); }, { passive: false });
+    btnA.addEventListener('touchend', e => { e.preventDefault(); btnA.classList.remove('pressed'); }, { passive: false });
+    btnA.addEventListener('mousedown', () => { btnA.classList.add('pressed'); handleBtn('a'); });
+    btnA.addEventListener('mouseup', () => btnA.classList.remove('pressed'));
 
-  if(state===ST.TITLE) {
-    drawTitle();
-  } else if(state===ST.VICTORY) {
-    drawVictory();
-  } else {
-    // PLAYING or DIALOGUE
-    drawBackground();
-    drawLuggage();
-    drawPlacedItems();
-    drawFloorItems();
-    drawHeld();
-    drawCursor();
-    drawHUD();
-    drawDialogueBox();
-    updateDlgText();
-  }
+    document.addEventListener('contextmenu', e => e.preventDefault());
 
-  requestAnimationFrame(loop);
-}
+    // ═══════════════════════════════════════════
+    //  PIXEL ART DRAWING
+    // ═══════════════════════════════════════════
 
-// ─── Responsive canvas scaling ────────────
-function scaleCanvas(){
-  const shell=document.getElementById('gameboy-shell');
-  const maxW=Math.min(window.innerWidth-20,360);
-  shell.style.width=maxW+'px';
-  const scale=(maxW-28)/W;
-  canvas.style.width=W*scale+'px';
-  canvas.style.height=H*scale+'px';
-}
-window.addEventListener('resize',scaleCanvas);
-scaleCanvas();
+    // Helper: fill a pixel rect (px coords)
+    function px(x, y, w, h, col) {
+      ctx.fillStyle = col || ctx.fillStyle;
+      ctx.fillRect(x, y, w, h);
+    }
 
-requestAnimationFrame(loop);
-</script>
+    // ── Item Pixel Art ────────────────────────
+    // Each function draws at PIXEL coords (not tile coords)
+    // Bounding box = shape bounding box * T pixels
+
+    function drawJacket(bx, by) {
+      // Main body (Red)
+      px(bx, by, 16, 16, C.red);
+      // Collar notch (Light red highlight)
+      px(bx + 4, by, 3, 3, C.redLight);
+      px(bx + 9, by, 3, 3, C.redLight);
+      // Zipper (Charcoal line with white teeth)
+      px(bx + 7, by + 2, 2, 12, C.charcoal);
+      px(bx + 7, by + 2, 2, 2, C.white);
+      px(bx + 7, by + 6, 2, 2, C.white);
+      px(bx + 7, by + 10, 2, 2, C.white);
+      // Sleeve seams (Dark red shading)
+      px(bx, by + 5, 2, 6, C.redDark);
+      px(bx + 14, by + 5, 2, 6, C.redDark);
+      // Pockets
+      px(bx + 1, by + 10, 5, 4, C.charcoal);
+      px(bx + 10, by + 10, 5, 4, C.charcoal);
+      px(bx + 2, by + 11, 3, 2, C.redLight);
+      px(bx + 11, by + 11, 3, 2, C.redLight);
+      // Cuffs
+      px(bx, by + 10, 2, 2, C.charcoal);
+      px(bx + 14, by + 10, 2, 2, C.charcoal);
+      // Outline
+      ctx.strokeStyle = C.charcoal; ctx.lineWidth = 1;
+      ctx.strokeRect(bx + 0.5, by + 0.5, 15, 15);
+    }
+
+    function drawScarf(bx, by) {
+      // Stripes (Yellow & Orange)
+      px(bx, by, 8, 8, C.yellow);
+      px(bx, by + 8, 8, 8, C.orange);
+      px(bx, by + 16, 8, 8, C.yellow);
+      // Knit texture
+      for (let i = 0; i < 3; i++) {
+        const oy = by + i * 8;
+        px(bx + 2, oy + 2, 2, 2, C.charcoal);
+        px(bx + 5, oy + 2, 2, 2, C.charcoal);
+        px(bx + 1, oy + 5, 2, 2, C.charcoal);
+        px(bx + 5, oy + 5, 2, 2, C.charcoal);
+      }
+      // Side stripe
+      px(bx, by, 1, 24, C.charcoal);
+      px(bx + 7, by, 1, 24, C.charcoal);
+      // Fringe bottom
+      for (let f = 0; f < 4; f++) {
+        px(bx + 1 + f * 2, by + 22, 1, 3, C.charcoal);
+      }
+      ctx.strokeStyle = C.charcoal; ctx.lineWidth = 1;
+      ctx.strokeRect(bx + 0.5, by + 0.5, 7, 23);
+    }
+
+    function drawBoots(bx, by) {
+      // Shaft (Brown)
+      px(bx, by, 8, 16, C.brown);
+      // Foot
+      px(bx + 8, by + 8, 8, 8, C.brown);
+      // Laces on shaft (Red laces!)
+      for (let i = 0; i < 3; i++) {
+        px(bx + 1, by + 1 + i * 4, 6, 2, C.red);
+        px(bx + 2, by + 2 + i * 4, 1, 1, C.charcoal);
+        px(bx + 5, by + 2 + i * 4, 1, 1, C.charcoal);
+      }
+      // Ankle band (Peru)
+      px(bx, by + 12, 8, 2, C.brownLight);
+      // Toe cap
+      px(bx + 10, by + 8, 5, 4, C.charcoal);
+      px(bx + 11, by + 9, 3, 2, C.brownLight);
+      // Sole
+      px(bx, by + 14, 8, 2, C.charcoal);
+      px(bx + 8, by + 14, 8, 2, C.charcoal);
+      // Outlines
+      ctx.strokeStyle = C.charcoal; ctx.lineWidth = 1;
+      ctx.strokeRect(bx + 0.5, by + 0.5, 7, 15);
+      ctx.strokeRect(bx + 8.5, by + 8.5, 7, 7);
+    }
+
+    // ── Animal Pixel Art (in dialogue box) ───
+    function drawKiwi(bx, by) {
+      // Kiwi bird silhouette in natural brown colors
+      px(bx + 4, by + 6, 9, 5, C.brown);
+      px(bx + 3, by + 8, 11, 4, C.brown);
+      px(bx + 4, by + 4, 6, 3, C.brown);
+      px(bx + 5, by + 3, 4, 2, C.brown);
+      // beak
+      px(bx + 10, by + 4, 5, 1, C.yellow);
+      px(bx + 11, by + 5, 4, 1, C.yellow);
+      // eye
+      px(bx + 8, by + 4, 2, 2, C.white);
+      px(bx + 9, by + 5, 1, 1, C.charcoal);
+      // legs
+      px(bx + 5, by + 12, 2, 3, C.charcoal);
+      px(bx + 9, by + 12, 2, 3, C.charcoal);
+      px(bx + 4, by + 14, 3, 1, C.charcoal);
+      px(bx + 8, by + 14, 3, 1, C.charcoal);
+    }
+
+    function drawSheep(bx, by) {
+      // fluffy body (White wool)
+      px(bx + 2, by + 6, 12, 7, C.white);
+      px(bx + 1, by + 8, 14, 4, C.white);
+      // wool bumps shading
+      px(bx + 2, by + 6, 3, 3, '#dcdde1');
+      px(bx + 7, by + 6, 3, 3, '#dcdde1');
+      px(bx + 12, by + 6, 2, 3, '#dcdde1');
+      // head (Light peach skin)
+      px(bx + 5, by + 2, 6, 5, '#fbc531');
+      px(bx + 4, by + 3, 8, 3, '#fbc531');
+      // ears
+      px(bx + 3, by + 3, 2, 2, '#e1b12c');
+      px(bx + 11, by + 3, 2, 2, '#e1b12c');
+      // eyes & nose
+      px(bx + 6, by + 4, 2, 2, C.charcoal);
+      px(bx + 9, by + 4, 2, 2, C.charcoal);
+      px(bx + 7, by + 6, 2, 1, C.charcoal);
+      // legs
+      px(bx + 4, by + 13, 2, 3, C.charcoal);
+      px(bx + 7, by + 13, 2, 3, C.charcoal);
+      px(bx + 10, by + 13, 2, 3, C.charcoal);
+    }
+
+    function drawKea(bx, by) {
+      // parrot body (Olive green)
+      px(bx + 3, by + 5, 10, 7, C.greenDark);
+      px(bx + 2, by + 7, 12, 4, C.greenDark);
+      // wings (Lighter olive green)
+      px(bx + 2, by + 6, 5, 5, C.green);
+      px(bx + 10, by + 6, 4, 5, C.green);
+      // head
+      px(bx + 5, by + 2, 6, 4, C.greenDark);
+      px(bx + 4, by + 3, 8, 3, C.greenDark);
+      // hooked beak
+      px(bx + 10, by + 3, 4, 2, C.charcoal);
+      px(bx + 12, by + 5, 2, 1, C.charcoal);
+      // eye
+      px(bx + 8, by + 3, 2, 2, C.white);
+      px(bx + 9, by + 4, 1, 1, C.charcoal);
+      // belly flash (Vibrant orange!)
+      px(bx + 5, by + 9, 6, 2, C.orange);
+      // feet
+      px(bx + 5, by + 12, 2, 3, C.charcoal);
+      px(bx + 9, by + 12, 2, 3, C.charcoal);
+      px(bx + 4, by + 15, 3, 1, C.charcoal);
+      px(bx + 8, by + 15, 3, 1, C.charcoal);
+    }
+
+    // ═══════════════════════════════════════════
+    //  SCENE DRAWING
+    // ═══════════════════════════════════════════
+
+    function drawBackground() {
+      // Sky / wall
+      ctx.fillStyle = C.wall;
+      ctx.fillRect(0, 0, W, H * 0.45);
+      // Wallpaper stripe
+      ctx.fillStyle = C.wallStripe;
+      for (let y = 4; y < H * .45; y += 8) ctx.fillRect(0, y, W, 1);
+      // Wallpaper dots
+      ctx.fillStyle = C.charcoal;
+      for (let r = 0; r < 5; r++) for (let c = 1; c < 20; c += 2) ctx.fillRect(c * 8 + 2, r * 8 + 2, 2, 2);
+
+      // Floor
+      ctx.fillStyle = C.floor;
+      ctx.fillRect(0, H * .45, W, H * .55);
+      // Floor planks
+      ctx.fillStyle = C.floorStripe;
+      for (let y = H * .45; y < H; y += 8) ctx.fillRect(0, y, W, 1);
+      for (let x = 0; x < W; x += 24) ctx.fillRect(x, H * .45, 1, H * .55);
+
+      // Baseboard
+      ctx.fillStyle = C.baseboard;
+      ctx.fillRect(0, H * .45, W, 3);
+
+      // Window (top left)
+      ctx.fillStyle = C.charcoal; ctx.fillRect(6, 4, 30, 28);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(8, 6, 26, 24); // night sky inside window
+
+      // Stars inside window
+      ctx.fillStyle = C.yellow;
+      [[12, 8], [28, 10], [18, 18]].forEach(([x, y]) => ctx.fillRect(x, y, 1, 1));
+      ctx.fillStyle = C.white;
+      [[24, 7], [10, 14]].forEach(([x, y]) => ctx.fillRect(x, y, 2, 2));
+
+      // Window grid lines
+      ctx.fillStyle = C.charcoal;
+      ctx.fillRect(21, 6, 1, 24); ctx.fillRect(8, 17, 26, 1);
+
+      // Side table
+      ctx.fillStyle = C.baseboard;
+      ctx.fillRect(120, 34, 34, 4);
+      ctx.fillRect(122, 38, 3, 14);
+      ctx.fillRect(149, 38, 3, 14);
+
+      // Mug (cozy red mug!)
+      ctx.fillStyle = C.redDark; ctx.fillRect(133, 26, 8, 8); ctx.fillRect(141, 28, 3, 4);
+      ctx.fillStyle = C.red; ctx.fillRect(134, 27, 6, 6);
+      // Steam
+      ctx.fillStyle = C.white;
+      ctx.globalAlpha = 0.5;
+      ctx.fillRect(135, 23, 1, 3); ctx.fillRect(137, 22, 1, 3);
+      ctx.globalAlpha = 1.0;
+    }
+
+    function drawLuggage() {
+      const bx = GX * T - 3;
+      const by = GY * T - 6;
+      const bw = GS * T + 6;
+      const bh = GS * T + 14;
+
+      // Suitcase Shell (Navy blue)
+      ctx.fillStyle = C.luggageShell;
+      ctx.fillRect(bx, by, bw, bh);
+
+      // Outer frame outline
+      ctx.fillStyle = C.charcoal;
+      ctx.fillRect(bx, by, bw, 2);
+      ctx.fillRect(bx, by + bh - 2, bw, 2);
+      ctx.fillRect(bx, by, 2, bh);
+      ctx.fillRect(bx + bw - 2, by, 2, bh);
+
+      // Handle (metal/gold brackets with leather grip)
+      ctx.fillStyle = C.yellow; // gold brackets
+      ctx.fillRect(bx + bw / 2 - 7, by - 5, 3, 6);
+      ctx.fillRect(bx + bw / 2 + 4, by - 5, 3, 6);
+      ctx.fillStyle = C.charcoal; // leather grip
+      ctx.fillRect(bx + bw / 2 - 8, by - 8, 16, 3);
+
+      // Zipper stripe
+      ctx.fillStyle = C.yellow;
+      ctx.fillRect(bx + 2, by + bh / 2 - 1, bw - 4, 2);
+      ctx.fillStyle = C.charcoal;
+      for (let i = 0; i < 7; i++) ctx.fillRect(bx + 4 + i * 5, by + bh / 2 - 1, 2, 2);
+
+      // Inner Luggage Grid Background
+      for (let r = 0; r < GS; r++) for (let c = 0; c < GS; c++) {
+        const cx = GX * T + c * T, cy = GY * T + r * T;
+        ctx.fillStyle = grid[r][c] !== -1 ? C.luggageShell : C.luggageInside;
+        ctx.fillRect(cx + 1, cy + 1, T - 2, T - 2);
+        ctx.strokeStyle = C.luggageGrid; ctx.lineWidth = 0.5;
+        ctx.strokeRect(cx + 0.5, cy + 0.5, T - 1, T - 1);
+      }
+    }
+
+    function drawPlacedItems() {
+      // Draw coloured tiles for placed item cells
+      const cols = [C.redDark, C.yellow, C.brown];
+      for (let r = 0; r < GS; r++) for (let c = 0; c < GS; c++) {
+        const idx = grid[r][c];
+        if (idx === -1) continue;
+        ctx.fillStyle = cols[idx];
+        ctx.fillRect(GX * T + c * T + 1, GY * T + r * T + 1, T - 2, T - 2);
+      }
+      // Redraw item pixel art over grid area
+      for (const item of ITEMS) {
+        if (!item.placed || !item.placedAt) continue;
+        const bx = item.placedAt.tx * T;
+        const by = item.placedAt.ty * T;
+        item.drawFn(bx, by);
+      }
+    }
+
+    function drawFloorItems() {
+      for (const idx of floorItems) {
+        const item = ITEMS[idx];
+        const fp = floorPos[idx];
+        item.drawFn(fp.tx * T, fp.ty * T);
+        // Label
+        ctx.fillStyle = C.charcoal;
+        ctx.font = '600 5.5px "Outfit",sans-serif';
+        ctx.textAlign = 'center';
+        const bbox = getBBox(fp.tx, fp.ty, item.shape);
+        ctx.fillText(item.emoji + ' ' + item.name, bbox.cx * T, (bbox.maxY + 1) * T + 5);
+      }
+      ctx.textAlign = 'left';
+    }
+
+    function getBBox(tx, ty, shape) {
+      const xs = shape.map(s => tx + s[0]);
+      const ys = shape.map(s => ty + s[1]);
+      return {
+        minX: Math.min(...xs), maxX: Math.max(...xs) + 1,
+        minY: Math.min(...ys), maxY: Math.max(...ys) + 1,
+        cx: (Math.min(...xs) + Math.max(...xs) + 1) / 2,
+      };
+    }
+
+    function drawHeld() {
+      if (held === null) return;
+      const item = ITEMS[held.itemIdx];
+      // Shadow cells (highlighted preview under held item)
+      ctx.globalAlpha = 0.4;
+      for (const [sx, sy] of held.shape) {
+        ctx.fillStyle = '#a5c8ed'; // blue shadow highlight
+        ctx.fillRect((cur.tx + sx) * T, (cur.ty + sy) * T, T, T);
+        ctx.strokeStyle = C.charcoal; ctx.lineWidth = 1;
+        ctx.strokeRect((cur.tx + sx) * T + 0.5, (cur.ty + sy) * T + 0.5, T - 1, T - 1);
+      }
+      // Draw item
+      item.drawFn(cur.tx * T, cur.ty * T);
+      ctx.globalAlpha = 1;
+
+      // Placement preview inside luggage
+      const relX = cur.tx - GX, relY = cur.ty - GY;
+      let canDrop = true;
+      for (const [sx, sy] of held.shape) {
+        const gx = relX + sx, gy = relY + sy;
+        if (gx < 0 || gx >= GS || gy < 0 || gy >= GS || grid[gy][gx] !== -1) { canDrop = false; break; }
+      }
+      if (canDrop) {
+        ctx.globalAlpha = 0.3;
+        for (const [sx, sy] of held.shape) {
+          const gx = relX + sx, gy = relY + sy;
+          if (gx >= 0 && gx < GS && gy >= 0 && gy < GS) {
+            ctx.fillStyle = C.green; // green placement helper
+            ctx.fillRect((GX + gx) * T, (GY + gy) * T, T, T);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    function drawCursor() {
+      if (state !== ST.PLAYING) return;
+      const blink = Math.floor(Date.now() / 350) % 2 === 0;
+      if (!blink && held === null) return;
+      const px2 = cur.tx * T, py2 = cur.ty * T;
+      const col = held !== null ? C.green : C.charcoal;
+      ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+      ctx.strokeRect(px2 + 1.5, py2 + 1.5, T - 3, T - 3);
+      ctx.fillStyle = col;
+      // corners
+      [[0, 0], [T, 0], [0, T], [T, T]].forEach(([ox, oy]) => {
+        ctx.fillRect(px2 + ox - (ox ? 3 : 0), py2 + oy - (oy ? 1 : 0), 3, 1);
+        ctx.fillRect(px2 + ox - (ox ? 1 : 0), py2 + oy - (oy ? 3 : 0), 1, 3);
+      });
+    }
+
+    function drawHUD() {
+      // Top bar
+      ctx.fillStyle = C.charcoal;
+      ctx.fillRect(0, 0, W, 8);
+      ctx.fillStyle = C.white;
+      ctx.font = '600 5.5px "Outfit",sans-serif';
+      const packed = ITEMS.filter(i => i.placed).length;
+      ctx.fillText(`PACKED: ${packed}/3`, 4, 6);
+      // Hint
+      ctx.textAlign = 'right';
+      if (held !== null) {
+        ctx.fillStyle = C.yellow;
+        ctx.fillText('[A] PLACE [A] ROTATE', 156, 6);
+      } else {
+        ctx.fillStyle = C.dlgTextDark;
+        ctx.fillText('MATILDA\'S LUGGAGE', 156, 6);
+      }
+      ctx.textAlign = 'left'; // reset
+    }
+
+    // ── Dialogue Box ──────────────────────────
+    function updateDlgText() {
+      if (!curDlg) return;
+      const L0 = dlgLines[dlgLineIdx * 2] || '';
+      const L1 = dlgLines[dlgLineIdx * 2 + 1] || '';
+      const full = L0 + (L1 ? '\n' + L1 : '');
+      dlgCharTimer++;
+      if (dlgCharTimer % 2 === 0 && dlgCharIdx < full.length) dlgCharIdx++;
+      dlgDone = dlgCharIdx >= full.length;
+    }
+
+    function drawDialogueBox() {
+      if (!curDlg) return;
+      const bx = 0, by = H - 42, bw = W, bh = 42;
+      // Box background & border
+      ctx.fillStyle = C.dlgBg; ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = C.dlgBorder; ctx.lineWidth = 1;
+      ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+
+      // Inner margin accent line
+      ctx.strokeStyle = C.charcoal;
+      ctx.strokeRect(bx + 2.5, by + 2.5, bw - 5, bh - 5);
+
+      // Animal portrait (16x16)
+      const ax = bx + 5, ay = by + 5;
+      ctx.fillStyle = C.charcoal; ctx.fillRect(ax - 1, ay - 1, 18, 18);
+      ctx.fillStyle = C.white; ctx.fillRect(ax, ay, 16, 16);
+      if (curDlg.animal === 'kiwi') drawKiwi(ax, ay);
+      if (curDlg.animal === 'sheep') drawSheep(ax, ay);
+      if (curDlg.animal === 'kea') drawKea(ax, ay);
+
+      // Text (right of portrait)
+      const tx2 = ax + 22, ty2 = by + 11, tw = bw - tx2 - 6;
+      const L0 = dlgLines[dlgLineIdx * 2] || '';
+      const L1 = dlgLines[dlgLineIdx * 2 + 1] || '';
+      const full = L0 + (L1 ? '\n' + L1 : '');
+      const shown = full.substring(0, dlgCharIdx);
+      ctx.fillStyle = C.dlgText;
+      ctx.font = '600 5.5px "Outfit",sans-serif';
+      const showLines = shown.split('\n');
+      showLines.forEach((line, i) => ctx.fillText(line, tx2, ty2 + i * 9));
+
+      // "More" or "OK" arrow
+      const ready = dlgCharIdx >= full.length;
+      if (ready) {
+        const blink = Math.floor(Date.now() / 350) % 2 === 0;
+        if (blink) {
+          ctx.fillStyle = C.yellow;
+          const hasMorePages = dlgLineIdx * 2 + 2 < dlgLines.length;
+          ctx.fillText(hasMorePages ? '▼' : '►', bw - 10, by + bh - 5);
+        }
+      }
+    }
+
+    // ── Title Screen ──────────────────────────
+    function drawTitle() {
+      // Deep space indigo sky
+      ctx.fillStyle = '#1e272e'; ctx.fillRect(0, 0, W, H);
+
+      // Stars (Yellow and white)
+      ctx.fillStyle = C.yellow;
+      [[10, 8], [55, 5], [120, 8], [25, 30]].forEach(([x, y]) => ctx.fillRect(x, y, 2, 2));
+      ctx.fillStyle = C.white;
+      [[35, 15], [90, 12], [148, 18], [105, 25]].forEach(([x, y]) => ctx.fillRect(x, y, 1, 1));
+
+      // Mountains (Dark slate/indigo with snowy caps)
+      ctx.fillStyle = '#34495e';
+      // Left mountain
+      ctx.beginPath(); ctx.moveTo(0, 90); ctx.lineTo(45, 28); ctx.lineTo(90, 90); ctx.fill();
+      // Right mountain
+      ctx.beginPath(); ctx.moveTo(75, 90); ctx.lineTo(118, 32); ctx.lineTo(162, 90); ctx.fill();
+
+      // Snow caps (Crisp white)
+      ctx.fillStyle = C.white;
+      ctx.beginPath(); ctx.moveTo(45, 28); ctx.lineTo(34, 54); ctx.lineTo(56, 54); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(118, 32); ctx.lineTo(107, 56); ctx.lineTo(129, 56); ctx.fill();
+
+      // Ground (Deep forest green)
+      ctx.fillStyle = '#1b4d3e'; ctx.fillRect(0, 90, W, H - 90);
+      ctx.fillStyle = C.white; ctx.fillRect(0, 90, W, 2); // snow line on ground
+
+      // Trees (Vibrant green pines)
+      const tree = (x, y) => {
+        ctx.fillStyle = C.charcoal; ctx.fillRect(x + 3, y + 6, 3, 5); // trunk
+        ctx.fillStyle = '#27ae60'; // pine needles
+        ctx.fillRect(x, y + 4, 9, 4); ctx.fillRect(x + 2, y + 2, 5, 3); ctx.fillRect(x + 3, y, 3, 3);
+      };
+      tree(14, 84); tree(128, 82); tree(143, 87);
+
+      // Title box
+      ctx.fillStyle = C.charcoal; ctx.fillRect(12, 44, W - 24, 30);
+      ctx.fillStyle = C.white; ctx.fillRect(14, 46, W - 28, 26);
+      ctx.fillStyle = C.luggageShell; ctx.fillRect(15, 47, W - 30, 24);
+
+      ctx.fillStyle = C.white; ctx.textAlign = 'center';
+      ctx.font = '800 7px "Outfit",sans-serif';
+      ctx.fillText("MATILDA'S", W / 2, 58);
+      ctx.font = '800 6px "Outfit",sans-serif';
+      ctx.fillText("INVENTORY PUZZLE", W / 2, 67);
+
+      // Luggage icon on the ground (Vibrant red/gold details)
+      ctx.fillStyle = C.red; ctx.fillRect(W / 2 - 8, 98, 16, 10);
+      ctx.fillStyle = C.charcoal; ctx.fillRect(W / 2 - 8, 98, 16, 2); ctx.fillRect(W / 2 - 8, 106, 16, 2);
+      ctx.fillStyle = C.yellow; ctx.fillRect(W / 2 - 3, 96, 6, 3); // handle
+
+      // Blink "press A"
+      if (Math.floor(Date.now() / 500) % 2 === 0) {
+        ctx.fillStyle = C.yellow; ctx.font = '600 5.5px "Outfit",sans-serif';
+        ctx.fillText('PRESS A TO START', W / 2, 112);
+      }
+
+      // Bottom kiwi watermark
+      ctx.globalAlpha = 0.4; drawKiwi(6, H - 22); ctx.globalAlpha = 1.0;
+
+      // NZ flag hint
+      ctx.fillStyle = C.white; ctx.font = '600 5.5px "Outfit",sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('A game for Matilda  ❄️🥝', 26, H - 8);
+      ctx.textAlign = 'left';
+    }
+
+    // ── Victory Screen ────────────────────────
+    function drawVictory() {
+      // Celebration background cycle (Light pink / Light teal)
+      ctx.fillStyle = Math.floor(Date.now() / 300) % 2 === 0 ? '#fbc531' : '#4cd137';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = C.charcoal; ctx.textAlign = 'center';
+      ctx.font = '800 9px "Outfit",sans-serif';
+      ctx.fillText('BAG PACKED!', W / 2, 28);
+      ctx.font = '600 6px "Outfit",sans-serif';
+      ctx.fillText('EVERYTHING FITS!', W / 2, 40);
+
+      // Luggage (Navy blue)
+      ctx.fillStyle = C.luggageShell; ctx.fillRect(40, 52, 80, 52);
+
+      // Details
+      ctx.fillStyle = C.charcoal;
+      ctx.fillRect(40, 52, 80, 4); ctx.fillRect(40, 100, 80, 4);
+      ctx.fillStyle = C.yellow; ctx.fillRect(40, 76, 80, 2); // gold zipper line
+
+      // Handle
+      ctx.fillStyle = C.charcoal; ctx.fillRect(74, 44, 5, 10); ctx.fillRect(83, 44, 5, 10); ctx.fillRect(74, 43, 14, 4);
+
+      // Check (Large white tick inside circle or check mark)
+      ctx.fillStyle = C.white; ctx.font = '800 24px "Outfit",sans-serif';
+      ctx.fillText('✓', W / 2, 85);
+
+      ctx.fillStyle = C.charcoal; ctx.font = '600 5.5px "Outfit",sans-serif';
+      const blink = Math.floor(Date.now() / 500) % 2 === 0;
+      if (blink) ctx.fillText("PRESS A FOR BOARDING PASS", W / 2, 122);
+      ctx.textAlign = 'left';
+    }
+
+    // ── Boarding pass ─────────────────────────
+    function showBoardingPass() {
+      document.getElementById('bp-overlay').classList.add('show');
+      document.getElementById('gameboy-shell').style.opacity = '0.15';
+      document.getElementById('gameboy-shell').style.pointerEvents = 'none';
+    }
+
+    // ═══════════════════════════════════════════
+    //  MAIN LOOP
+    // ═══════════════════════════════════════════
+
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.scale(currentScale, currentScale);
+
+      ctx.imageSmoothingEnabled = false;
+      ctx.mozImageSmoothingEnabled = false;
+      ctx.webkitImageSmoothingEnabled = false;
+      ctx.msImageSmoothingEnabled = false;
+
+      if (state === ST.TITLE) {
+        drawTitle();
+      } else if (state === ST.VICTORY) {
+        drawVictory();
+      } else {
+        // PLAYING or DIALOGUE
+        drawBackground();
+        drawLuggage();
+        drawPlacedItems();
+        drawFloorItems();
+        drawHeld();
+        drawCursor();
+        drawHUD();
+        drawDialogueBox();
+        updateDlgText();
+      }
+
+      // Draw transition fade overlay inside the scaled context
+      if (transitionState === 'fading_out') {
+        fadeAlpha += 0.08;
+        if (fadeAlpha >= 1) {
+          fadeAlpha = 1;
+          state = nextStateAfterFade;
+          if (fadeCb) { fadeCb(); fadeCb = null; }
+          transitionState = 'fading_in';
+        }
+      } else if (transitionState === 'fading_in') {
+        fadeAlpha -= 0.08;
+        if (fadeAlpha <= 0) {
+          fadeAlpha = 0;
+          transitionState = 'idle';
+        }
+      }
+
+      if (fadeAlpha > 0) {
+        ctx.fillStyle = C.charcoal;
+        ctx.globalAlpha = fadeAlpha;
+        ctx.fillRect(0, 0, W, H);
+        ctx.globalAlpha = 1.0;
+      }
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    // ─── Responsive canvas scaling ────────────
+    function scaleCanvas() {
+      const shell = document.getElementById('gameboy-shell');
+      const maxW = Math.min(window.innerWidth - 20, 360);
+      shell.style.width = maxW + 'px';
+      currentScale = (maxW - 28) / W;
+
+      canvas.width = Math.floor(W * currentScale);
+      canvas.height = Math.floor(H * currentScale);
+
+      canvas.style.width = (W * currentScale) + 'px';
+      canvas.style.height = (H * currentScale) + 'px';
+    }
+    window.addEventListener('resize', scaleCanvas);
+    scaleCanvas();
+
+    requestAnimationFrame(loop);
+  </script>
 </body>
+
 </html>
