@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Matilda's Inventory Puzzle 🎒</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background:#0f380f;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  min-height:100vh;
+  font-family:'Courier New',monospace;
+  overflow:hidden;
+  user-select:none; -webkit-user-select:none;
+  touch-action:none;
+}
+
+#gameboy-shell {
+  display:flex; flex-direction:column; align-items:center;
+  background:linear-gradient(160deg,#c8c8b4 0%,#a8a890 40%,#989880 100%);
+  border-radius:16px 16px 40% 40% / 16px 16px 20px 20px;
+  padding:14px 14px 28px 14px;
+  box-shadow:
+    inset 0 2px 4px rgba(255,255,255,.5),
+    inset 0 -3px 6px rgba(0,0,0,.3),
+    0 8px 32px rgba(0,0,0,.6),
+    0 2px 6px rgba(0,0,0,.4);
+  position:relative;
+  max-width:360px; width:100%;
+  transition:opacity .8s ease;
+}
+
+#screen-bezel {
+  background:#1a1a2e;
+  border-radius:8px 8px 4px 4px;
+  padding:10px; width:100%;
+  box-shadow:inset 0 3px 8px rgba(0,0,0,.8),0 2px 4px rgba(0,0,0,.5);
+  position:relative;
+}
+#screen-bezel::before {
+  content:'GAME BOY COLOR';
+  position:absolute; bottom:-18px; left:50%; transform:translateX(-50%);
+  color:#6060a0; font-size:7px; font-weight:bold;
+  letter-spacing:2px; white-space:nowrap;
+}
+
+#power-led {
+  width:6px; height:6px; background:#00ff44; border-radius:50%;
+  position:absolute; top:16px; right:16px;
+  box-shadow:0 0 6px #00ff44;
+  animation:ledPulse 2s ease-in-out infinite;
+}
+@keyframes ledPulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+canvas {
+  display:block;
+  image-rendering:pixelated; image-rendering:crisp-edges;
+  border:3px solid #0a0a18; border-radius:2px;
+  background:#9bbc0f; width:100%;
+}
+
+#controls-area {
+  display:flex; align-items:center; justify-content:space-between;
+  width:100%; margin-top:20px; padding:0 8px;
+}
+
+#dpad { position:relative; width:90px; height:90px; flex-shrink:0; }
+
+.dpad-btn {
+  position:absolute;
+  background:linear-gradient(145deg,#222,#111);
+  border:none; cursor:pointer; outline:none;
+  transition:transform .08s, background .08s;
+  -webkit-tap-highlight-color:transparent;
+  box-shadow:0 3px 6px rgba(0,0,0,.5),inset 0 1px 2px rgba(255,255,255,.1);
+}
+.dpad-btn:active,.dpad-btn.pressed {
+  background:linear-gradient(145deg,#111,#222);
+  transform:scale(.93);
+  box-shadow:0 1px 3px rgba(0,0,0,.5);
+}
+.dpad-btn::after {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  color:#666; font-size:10px;
+}
+
+#btn-up    { width:30px;height:30px; top:0;    left:30px; border-radius:4px 4px 0 0; }
+#btn-down  { width:30px;height:30px; bottom:0; left:30px; border-radius:0 0 4px 4px; }
+#btn-left  { width:30px;height:30px; left:0;   top:30px;  border-radius:4px 0 0 4px; }
+#btn-right { width:30px;height:30px; right:0;  top:30px;  border-radius:0 4px 4px 0; }
+#btn-up::after    { content:'▲'; }
+#btn-down::after  { content:'▼'; }
+#btn-left::after  { content:'◄'; }
+#btn-right::after { content:'►'; }
+#dpad-center {
+  position:absolute; width:30px;height:30px; top:30px;left:30px;
+  background:linear-gradient(145deg,#222,#111); pointer-events:none;
+}
+
+#action-btns { display:flex;flex-direction:column;align-items:center;gap:6px; }
+
+#btn-a {
+  width:48px; height:48px;
+  background:radial-gradient(circle at 35% 35%,#cc2222,#880000);
+  border:none; border-radius:50%;
+  cursor:pointer; outline:none;
+  color:#ffaaaa; font-size:15px; font-weight:bold;
+  font-family:'Courier New',monospace;
+  box-shadow:0 4px 8px rgba(0,0,0,.5),inset 0 2px 4px rgba(255,255,255,.2),0 0 0 2px #550000;
+  transition:transform .08s,box-shadow .08s;
+  -webkit-tap-highlight-color:transparent;
+  letter-spacing:1px;
+}
+#btn-a:active,#btn-a.pressed {
+  transform:scale(.92) translateY(2px);
+  box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 1px 2px rgba(255,255,255,.1),0 0 0 2px #550000;
+}
+
+#start-select {
+  display:flex; gap:14px; margin-top:12px; justify-content:center;
+}
+.sys-btn {
+  width:40px;height:10px;
+  background:linear-gradient(to bottom,#555,#333);
+  border:none; border-radius:5px; cursor:pointer;
+  box-shadow:0 2px 4px rgba(0,0,0,.4);
+}
+
+#speaker {
+  position:absolute; right:16px; bottom:60px;
+  display:grid; grid-template-columns:repeat(4,4px);
+  gap:3px; opacity:.4;
+}
+.spk { width:4px;height:4px;background:#666;border-radius:50%; }
+
+/* ── BOARDING PASS ─────────────────── */
+#bp-overlay {
+  position:fixed; inset:0;
+  background:rgba(0,0,0,.88);
+  display:flex; align-items:center; justify-content:center;
+  z-index:100; opacity:0; pointer-events:none;
+  transition:opacity .8s ease; padding:16px;
+}
+#bp-overlay.show { opacity:1; pointer-events:all; }
+
+#bp {
+  background:#fefefe;
+  border-radius:12px;
+  padding:28px 24px;
+  max-width:340px; width:100%;
+  box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.1),inset 0 1px 0 rgba(255,255,255,.9);
+  font-family:'Courier New',monospace;
+  position:relative; overflow:hidden;
+  transform:translateY(130%);
+  transition:transform .9s cubic-bezier(.23,1,.32,1);
+  background-image:repeating-linear-gradient(0deg,transparent,transparent 22px,rgba(0,0,0,.025) 22px,rgba(0,0,0,.025) 23px);
+}
+#bp-overlay.show #bp { transform:translateY(0); }
+
+#bp::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:8px;
+  background:repeating-linear-gradient(90deg,
+    #0f380f 0,#0f380f 12px,#306230 12px,#306230 24px,
+    #8bac0f 24px,#8bac0f 36px,#9bbc0f 36px,#9bbc0f 48px);
+}
+
+.tear { border:none; border-top:2px dashed #ccc; margin:14px 0; }
+.bp-airline { text-align:center;font-size:9px;letter-spacing:3px;color:#888;margin-top:14px;margin-bottom:4px; }
+.bp-title { text-align:center;font-size:13px;font-weight:bold;color:#0f380f;letter-spacing:2px;margin-bottom:2px; }
+.bp-sub { text-align:center;font-size:8px;color:#999;letter-spacing:1px;margin-bottom:10px; }
+.bp-row { display:flex;gap:12px;margin-bottom:10px; }
+.bp-field { flex:1; }
+.bp-lbl { font-size:7px;letter-spacing:2px;color:#bbb;text-transform:uppercase;margin-bottom:2px; }
+.bp-val { font-size:11px;font-weight:bold;color:#222;letter-spacing:1px; }
+.bp-val.big { font-size:15px;color:#0f380f; }
+.bp-body { font-size:9px;color:#444;line-height:1.7;letter-spacing:.4px; }
+.bp-body b { color:#0f380f; }
+.bp-fine { font-size:7.5px;color:#666;line-height:1.6;font-style:italic;letter-spacing:.3px; }
+.bp-barcode { font-size:22px;letter-spacing:4px;color:#222;text-align:center;margin:6px 0; }
+.bp-footer { text-align:center;font-size:11px;color:#0f380f;font-weight:bold;letter-spacing:2px;margin-top:4px; }
+.bp-stamp {
+  position:absolute; bottom:36px; right:20px;
+  width:52px;height:52px; border:3px solid #0f380f; border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:8px;font-weight:bold;color:#0f380f;letter-spacing:1px;
+  text-align:center; transform:rotate(-15deg); opacity:.55; line-height:1.3;
+}
+
+@media (max-height:700px) {
+  #gameboy-shell { padding:8px 10px 16px 10px; }
+  #controls-area { margin-top:10px; }
+  #dpad { width:78px;height:78px; }
+  .dpad-btn { width:26px;height:26px; }
+  #btn-up,#btn-down { left:26px; }
+  #btn-left,#btn-right { top:26px; }
+  #dpad-center { width:26px;height:26px;top:26px;left:26px; }
+  #btn-a { width:40px;height:40px;font-size:13px; }
+}
+</style>
+</head>
+<body>
+
+<div id="gameboy-shell">
+  <div id="power-led"></div>
+  <div id="screen-bezel">
+    <canvas id="c" width="160" height="144"></canvas>
+  </div>
+
+  <div id="controls-area">
+    <div id="dpad">
+      <button class="dpad-btn" id="btn-up"    data-dir="u"></button>
+      <button class="dpad-btn" id="btn-left"  data-dir="l"></button>
+      <div id="dpad-center"></div>
+      <button class="dpad-btn" id="btn-right" data-dir="r"></button>
+      <button class="dpad-btn" id="btn-down"  data-dir="d"></button>
+    </div>
+    <div id="action-btns">
+      <div style="font-size:7px;color:#777;letter-spacing:1px;margin-bottom:4px;">ACTION</div>
+      <button id="btn-a">A</button>
+    </div>
+  </div>
+
+  <div id="start-select">
+    <button class="sys-btn" title="SELECT"></button>
+    <button class="sys-btn" title="START"></button>
+  </div>
+
+  <div id="speaker">
+    <div class="spk"></div><div class="spk"></div>
+    <div class="spk"></div><div class="spk"></div>
+    <div class="spk"></div><div class="spk"></div>
+    <div class="spk"></div><div class="spk"></div>
+    <div class="spk"></div><div class="spk"></div>
+    <div class="spk"></div><div class="spk"></div>
+  </div>
+</div>
+
+<!-- BOARDING PASS -->
+<div id="bp-overlay">
+  <div id="bp">
+    <div class="bp-airline">✈ MATILDA AIR · NZ WINTER EXPRESS</div>
+    <div class="bp-title">BOARDING PASS APPROVED</div>
+    <div class="bp-sub">CONFIRMATION #MTLD-2026</div>
+    <hr class="tear">
+    <div class="bp-row">
+      <div class="bp-field"><div class="bp-lbl">Passenger</div><div class="bp-val big">MATILDA</div></div>
+      <div class="bp-field"><div class="bp-lbl">Status</div><div class="bp-val" style="color:#306230">ABSOLUTE CATCH</div></div>
+    </div>
+    <div class="bp-row">
+      <div class="bp-field"><div class="bp-lbl">From</div><div class="bp-val">AUSTRALIA</div></div>
+      <div class="bp-field"><div class="bp-lbl">To</div><div class="bp-val">NEW ZEALAND ❄️</div></div>
+    </div>
+    <div class="bp-row">
+      <div class="bp-field"><div class="bp-lbl">Season</div><div class="bp-val">NZ WINTER</div></div>
+      <div class="bp-field"><div class="bp-lbl">Class</div><div class="bp-val">CERTIFIED ✓</div></div>
+    </div>
+    <hr class="tear">
+    <div class="bp-lbl" style="margin-bottom:5px">Mission Briefing</div>
+    <div class="bp-body"><b>MISSION:</b> See snow, eat pies, and completely forget about the hospital.</div>
+    <hr class="tear">
+    <div class="bp-lbl" style="margin-bottom:5px">★ Fine Print</div>
+    <div class="bp-fine">Upon return to Australia, the passenger must report to Jack for a mandatory de-briefing. Matilda gets her Champagne, Jack gets his Beer. No exceptions.</div>
+    <hr class="tear">
+    <div class="bp-barcode">|||| | ||||| || |||</div>
+    <div class="bp-footer">HAVE A SAFE TRIP ✈️</div>
+    <div class="bp-stamp">APPROVED<br>✓</div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   MATILDA'S INVENTORY PUZZLE
+   Game Boy Color Style - 4 Colour Palette
+   ═══════════════════════════════════════ */
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+// ── Palette ──────────────────────────────
+const P = {
+  d3: '#0f380f',  // darkest
+  d2: '#306230',  // dark
+  d1: '#8bac0f',  // light
+  d0: '#9bbc0f',  // lightest
+};
+
+// ── Constants ────────────────────────────
+const W = 160, H = 144;
+const T = 8;               // tile size px (20 cols x 18 rows)
+const COLS = W / T;        // 20
+const ROWS = H / T;        // 18
+
+// Grid (luggage) position in tiles
+const GX = 7, GY = 3, GS = 4;
+
+// ── State machine ────────────────────────
+const ST = { TITLE:0, INTRO:1, PLAYING:2, DIALOGUE:3, VICTORY:4 };
+let state = ST.TITLE;
+
+// ── Grid ─────────────────────────────────
+let grid = [];
+function resetGrid() {
+  grid = Array.from({length:GS}, () => Array(GS).fill(-1));
+}
+resetGrid();
+
+// ── Item definitions ─────────────────────
+// Shapes: array of [col,row] offsets from anchor
+const ITEMS = [
+  {
+    name:'Puffer Jacket', emoji:'🧥', placed:false, placedAt:null,
+    shape:[[0,0],[1,0],[0,1],[1,1]],  // 2x2
+    col:P.d2, outline:P.d3,
+    drawFn: drawJacket,
+  },
+  {
+    name:'Warm Scarf', emoji:'🧣', placed:false, placedAt:null,
+    shape:[[0,0],[0,1],[0,2]],         // 3x1 vertical
+    col:P.d1, outline:P.d3,
+    drawFn: drawScarf,
+  },
+  {
+    name:'Hiking Boots', emoji:'🥾', placed:false, placedAt:null,
+    shape:[[0,0],[0,1],[1,1]],         // L-shape
+    col:P.d2, outline:P.d3,
+    drawFn: drawBoots,
+  },
+];
+
+// Floor item positions (tile coords of anchor)
+const floorPos = [
+  {tx:1, ty:9},
+  {tx:4, ty:9},
+  {tx:12,ty:9},
+];
+let floorItems = [0,1,2]; // indices into ITEMS still on floor
+
+// ── Dialogues ────────────────────────────
+const DLGS = [
+  {
+    animal:'kiwi',
+    lines:[
+      "Hey Matilda! Pack that massive jacket.",
+      "NZ winter is freezing, and we can't have",
+      "Australia's most stunning nurse turning",
+      "into an ice block. Keep your vibe warm!",
+    ],
+  },
+  {
+    animal:'sheep',
+    lines:[
+      "Nice scarf! It matches your dark hair",
+      "perfectly. Honestly, you have such a",
+      "radiant, gorgeous energy... you'll probably",
+      "warm up the whole South Island anyway.",
+    ],
+  },
+  {
+    animal:'kea',
+    lines:[
+      "Boots on! Drop those hospital shifts and",
+      "unleash your AFL energy in nature!",
+      "Have the absolute best time, catch!",
+      "Press 'A' one more time to close luggage.",
+    ],
+  },
+];
+
+const INTRO_DLG = {
+  animal:'none',
+  lines:[
+    "Time to pack for New Zealand, Matilda!",
+    "Use D-pad to move cursor over an item.",
+    "Press A to pick it up, move to luggage,",
+    "then A again to place. A rotates too!",
+  ],
+};
+
+const VICTORY_DLG = {
+  animal:'none',
+  lines:[
+    "All packed! Ready for the snow!",
+    "Press A to seal the luggage and",
+    "collect your boarding pass, Matilda! ✈️",
+  ],
+};
+
+// ── Dialogue state ────────────────────────
+let dlgQueue = [];       // pending dialogues
+let curDlg = null;       // currently showing
+let dlgLines = [];       // processed lines
+let dlgLineIdx = 0;
+let dlgCharIdx = 0;
+let dlgCharTimer = 0;
+let dlgCallback = null;
+let dlgDone = false;
+
+function queueDlg(dlg, cb) {
+  dlgQueue.push({dlg, cb});
+}
+
+function nextDlg() {
+  if (dlgQueue.length === 0) {
+    curDlg = null;
+    if (state === ST.DIALOGUE) state = ST.PLAYING;
+    return;
+  }
+  const {dlg, cb} = dlgQueue.shift();
+  curDlg = dlg;
+  dlgLines = dlg.lines;
+  dlgLineIdx = 0;
+  dlgCharIdx = 0;
+  dlgCharTimer = 0;
+  dlgDone = false;
+  dlgCallback = cb || null;
+  state = ST.DIALOGUE;
+}
+
+// ── Cursor & Held ─────────────────────────
+let cur = {tx:1, ty:9};
+let held = null;   // {itemIdx, shape (copy)}
+let heldRotation = 0;
+
+// ── Input handling ────────────────────────
+function handleBtn(action) {
+  if (state === ST.TITLE) {
+    if (action==='a') {
+      state = ST.PLAYING;
+      // Show intro
+      queueDlg(INTRO_DLG, null);
+      nextDlg();
+    }
+    return;
+  }
+  if (state === ST.DIALOGUE) {
+    if (action==='a') {
+      const L0 = dlgLines[dlgLineIdx*2]   || '';
+      const L1 = dlgLines[dlgLineIdx*2+1] || '';
+      const full = L0 + (L1?'\n'+L1:'');
+      const hasMorePages = dlgLineIdx*2+2 < dlgLines.length;
+
+      if (dlgCharIdx < full.length) {
+        // Skip to end of this page
+        dlgCharIdx = full.length;
+      } else if (hasMorePages) {
+        // Next page
+        dlgLineIdx++;
+        dlgCharIdx = 0;
+        dlgCharTimer = 0;
+        dlgDone = false;
+      } else {
+        // Last page — dismiss and callback
+        if (dlgCallback) { dlgCallback(); dlgCallback=null; }
+        nextDlg();
+      }
+    }
+    return;
+  }
+  if (state === ST.VICTORY) {
+    if (action==='a') showBoardingPass();
+    return;
+  }
+  if (state === ST.PLAYING) {
+    if (action==='u') moveCur(0,-1);
+    if (action==='d') moveCur(0, 1);
+    if (action==='l') moveCur(-1,0);
+    if (action==='r') moveCur( 1,0);
+    if (action==='a') pressA();
+  }
+}
+
+function moveCur(dx, dy) {
+  const nx = Math.max(0,Math.min(COLS-1, cur.tx+dx));
+  const ny = Math.max(0,Math.min(ROWS-1, cur.ty+dy));
+  cur.tx = nx; cur.ty = ny;
+}
+
+function pressA() {
+  if (held !== null) {
+    // Try place in grid first
+    if (tryPlace()) return;
+    // Otherwise rotate
+    rotateHeld();
+    return;
+  }
+  // Try pick up floor item
+  for (let ii = floorItems.length-1; ii>=0; ii--) {
+    const itemIdx = floorItems[ii];
+    const item = ITEMS[itemIdx];
+    const fp = floorPos[itemIdx];
+    for (const [sx,sy] of item.shape) {
+      if (fp.tx+sx === cur.tx && fp.ty+sy === cur.ty) {
+        held = { itemIdx, shape: item.shape.map(s=>[...s]) };
+        floorItems.splice(ii,1);
+        return;
+      }
+    }
+  }
+}
+
+function rotateHeld() {
+  // 90° CW: [x,y] -> [y,-x], then normalise
+  const r = held.shape.map(([x,y])=>[y,-x]);
+  const minX = Math.min(...r.map(s=>s[0]));
+  const minY = Math.min(...r.map(s=>s[1]));
+  held.shape = r.map(([x,y])=>[x-minX, y-minY]);
+}
+
+function tryPlace() {
+  const relX = cur.tx - GX;
+  const relY = cur.ty - GY;
+  // Validate
+  for (const [sx,sy] of held.shape) {
+    const gx = relX+sx, gy = relY+sy;
+    if (gx<0||gx>=GS||gy<0||gy>=GS) return false;
+    if (grid[gy][gx] !== -1) return false;
+  }
+  // Place!
+  const idx = held.itemIdx;
+  for (const [sx,sy] of held.shape) {
+    grid[relY+sy][relX+sx] = idx;
+  }
+  ITEMS[idx].placed = true;
+  ITEMS[idx].placedAt = {tx:cur.tx, ty:cur.ty, shape: held.shape.map(s=>[...s])};
+  held = null;
+
+  // Show dialogue
+  const dlg = DLGS[idx];
+  queueDlg(dlg, () => {
+    // After this item's dialogue, check victory
+    if (ITEMS.every(it=>it.placed)) {
+      queueDlg(VICTORY_DLG, () => { state = ST.VICTORY; });
+      nextDlg();
+    }
+  });
+  nextDlg();
+  return true;
+}
+
+// ── Keyboard ──────────────────────────────
+document.addEventListener('keydown', e => {
+  const map = {ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',
+               'a':'a','A':'a','z':'a','Z':'a',' ':'a','Enter':'a'};
+  if (map[e.key]) { e.preventDefault(); handleBtn(map[e.key]); }
+});
+
+// ── D-pad touch/mouse ─────────────────────
+document.querySelectorAll('.dpad-btn').forEach(btn => {
+  const dir = btn.dataset.dir;
+  let itv=null;
+  const fire = () => handleBtn(dir);
+  const press = () => {
+    btn.classList.add('pressed');
+    fire();
+    itv = setInterval(fire, 150);
+  };
+  const release = () => {
+    btn.classList.remove('pressed');
+    clearInterval(itv); itv=null;
+  };
+  btn.addEventListener('touchstart',e=>{e.preventDefault();press();},{passive:false});
+  btn.addEventListener('touchend',  e=>{e.preventDefault();release();},{passive:false});
+  btn.addEventListener('mousedown', press);
+  btn.addEventListener('mouseup',   release);
+  btn.addEventListener('mouseleave',release);
+});
+
+const btnA = document.getElementById('btn-a');
+btnA.addEventListener('touchstart',e=>{e.preventDefault();btnA.classList.add('pressed');handleBtn('a');},{passive:false});
+btnA.addEventListener('touchend',  e=>{e.preventDefault();btnA.classList.remove('pressed');},{passive:false});
+btnA.addEventListener('mousedown',()=>{btnA.classList.add('pressed');handleBtn('a');});
+btnA.addEventListener('mouseup',  ()=>btnA.classList.remove('pressed'));
+
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+// ═══════════════════════════════════════════
+//  PIXEL ART DRAWING
+// ═══════════════════════════════════════════
+
+// Helper: fill a pixel rect (px coords)
+function px(x,y,w,h,col) {
+  ctx.fillStyle=col||ctx.fillStyle;
+  ctx.fillRect(x,y,w,h);
+}
+
+// ── Item Pixel Art ────────────────────────
+// Each function draws at PIXEL coords (not tile coords)
+// Bounding box = shape bounding box * T pixels
+
+function drawJacket(bx, by) {
+  // 2x2 = 16x16px bounding box
+  // Main body
+  px(bx,  by,   16, 16, P.d2);
+  // Collar notch
+  px(bx+4,by,    3,  3, P.d1);
+  px(bx+9,by,    3,  3, P.d1);
+  // Zipper
+  px(bx+7,by+2,  2, 12, P.d3);
+  px(bx+7,by+2,  2,  2, P.d1);
+  px(bx+7,by+6,  2,  2, P.d1);
+  px(bx+7,by+10, 2,  2, P.d1);
+  // Sleeve seams
+  px(bx,  by+5,  2,  6, P.d3);
+  px(bx+14,by+5, 2,  6, P.d3);
+  // Pockets
+  px(bx+1, by+10, 5,  4, P.d3);
+  px(bx+10,by+10, 5,  4, P.d3);
+  px(bx+2, by+11, 3,  2, P.d1);
+  px(bx+11,by+11, 3,  2, P.d1);
+  // Cuffs
+  px(bx,  by+10, 2,  2, P.d1);
+  px(bx+14,by+10, 2,  2, P.d1);
+  // Outline
+  ctx.strokeStyle=P.d3; ctx.lineWidth=1;
+  ctx.strokeRect(bx+.5,by+.5,15,15);
+}
+
+function drawScarf(bx, by) {
+  // 1x3 = 8x24px
+  // Stripes
+  px(bx,by,   8, 8, P.d1);
+  px(bx,by+8, 8, 8, P.d2);
+  px(bx,by+16,8, 8, P.d1);
+  // Knit texture
+  for(let i=0;i<3;i++){
+    const oy=by+i*8;
+    px(bx+2,oy+2, 2,2, P.d3);
+    px(bx+5,oy+2, 2,2, P.d3);
+    px(bx+1,oy+5, 2,2, P.d3);
+    px(bx+5,oy+5, 2,2, P.d3);
+  }
+  // Side stripe
+  px(bx,by,   1,24,P.d3);
+  px(bx+7,by, 1,24,P.d3);
+  // Fringe bottom
+  for(let f=0;f<4;f++){
+    px(bx+1+f*2,by+22, 1,3, P.d3);
+  }
+  ctx.strokeStyle=P.d3; ctx.lineWidth=1;
+  ctx.strokeRect(bx+.5,by+.5,7,23);
+}
+
+function drawBoots(bx, by) {
+  // L-shape: (0,0),(0,1),(1,1) = shaft 8x16, foot 8x8 at right-bottom
+  // Shaft (col 0, rows 0-1)
+  px(bx,   by,    8, 16, P.d2);
+  // Foot (col 1, row 1)
+  px(bx+8, by+8,  8,  8, P.d2);
+  // Laces on shaft
+  for(let i=0;i<3;i++){
+    px(bx+1,by+1+i*4, 6,2, P.d1);
+    px(bx+2,by+2+i*4, 1,1, P.d3);
+    px(bx+5,by+2+i*4, 1,1, P.d3);
+  }
+  // Ankle band
+  px(bx,by+12, 8,2, P.d1);
+  // Toe cap
+  px(bx+10,by+8,  5,4, P.d3);
+  px(bx+11,by+9,  3,2, P.d1);
+  // Sole
+  px(bx,   by+14, 8,2, P.d3);
+  px(bx+8, by+14, 8,2, P.d3);
+  // Outlines
+  ctx.strokeStyle=P.d3; ctx.lineWidth=1;
+  ctx.strokeRect(bx+.5,by+.5,7,15);
+  ctx.strokeRect(bx+8.5,by+8.5,7,7);
+}
+
+// ── Animal Pixel Art (in dialogue box) ───
+function drawKiwi(bx, by) {
+  // ~16x16 kiwi bird silhouette
+  px(bx+4, by+6,  9,5,  P.d2);
+  px(bx+3, by+8,  11,4, P.d2);
+  px(bx+4, by+4,  6,3,  P.d2);
+  px(bx+5, by+3,  4,2,  P.d2);
+  // beak
+  px(bx+10,by+4,  5,1,  P.d3);
+  px(bx+11,by+5,  4,1,  P.d3);
+  // eye
+  px(bx+8, by+4,  2,2,  P.d0);
+  px(bx+9, by+5,  1,1,  P.d3);
+  // legs
+  px(bx+5, by+12, 2,3,  P.d3);
+  px(bx+9, by+12, 2,3,  P.d3);
+  px(bx+4, by+14, 3,1,  P.d3);
+  px(bx+8, by+14, 3,1,  P.d3);
+}
+
+function drawSheep(bx, by) {
+  // fluffy body
+  px(bx+2, by+6,  12,7,  P.d0);
+  px(bx+1, by+8,  14,4,  P.d0);
+  // wool bumps
+  px(bx+2, by+6,  3,3,   P.d1);
+  px(bx+7, by+6,  3,3,   P.d1);
+  px(bx+12,by+6,  2,3,   P.d1);
+  // head
+  px(bx+5, by+2,  6,5,   P.d1);
+  px(bx+4, by+3,  8,3,   P.d1);
+  // ears
+  px(bx+3, by+3,  2,2,   P.d2);
+  px(bx+11,by+3,  2,2,   P.d2);
+  // eyes & nose
+  px(bx+6, by+4,  2,2,   P.d3);
+  px(bx+9, by+4,  2,2,   P.d3);
+  px(bx+7, by+6,  2,1,   P.d3);
+  // legs
+  px(bx+4, by+13, 2,3,   P.d2);
+  px(bx+7, by+13, 2,3,   P.d2);
+  px(bx+10,by+13, 2,3,   P.d2);
+}
+
+function drawKea(bx, by) {
+  // parrot body
+  px(bx+3, by+5,  10,7,  P.d2);
+  px(bx+2, by+7,  12,4,  P.d2);
+  // wings
+  px(bx+2, by+6,  5,5,   P.d1);
+  px(bx+10,by+6,  4,5,   P.d1);
+  // head
+  px(bx+5, by+2,  6,4,   P.d2);
+  px(bx+4, by+3,  8,3,   P.d2);
+  // hooked beak
+  px(bx+10,by+3,  4,2,   P.d3);
+  px(bx+12,by+5,  2,1,   P.d3);
+  // eye
+  px(bx+8, by+3,  2,2,   P.d0);
+  px(bx+9, by+4,  1,1,   P.d3);
+  // belly flash (red-ish = darkest to simulate)
+  px(bx+5, by+9,  6,2,   P.d3);
+  // feet
+  px(bx+5, by+12, 2,3,   P.d3);
+  px(bx+9, by+12, 2,3,   P.d3);
+  px(bx+4, by+15, 3,1,   P.d3);
+  px(bx+8, by+15, 3,1,   P.d3);
+}
+
+// ═══════════════════════════════════════════
+//  SCENE DRAWING
+// ═══════════════════════════════════════════
+
+function drawBackground() {
+  // Sky / wall
+  ctx.fillStyle=P.d1;
+  ctx.fillRect(0,0,W,H*0.45);
+  // Wallpaper stripe
+  ctx.fillStyle=P.d2;
+  for(let y=4;y<H*.45;y+=8) ctx.fillRect(0,y,W,1);
+  // Wallpaper dots
+  ctx.fillStyle=P.d3;
+  for(let r=0;r<5;r++) for(let c=1;c<20;c+=2) ctx.fillRect(c*8+2,r*8+2,2,2);
+
+  // Floor
+  ctx.fillStyle=P.d0;
+  ctx.fillRect(0,H*.45,W,H*.55);
+  // Floor planks
+  ctx.fillStyle=P.d1;
+  for(let y=H*.45;y<H;y+=8) ctx.fillRect(0,y,W,1);
+  for(let x=0;x<W;x+=24) ctx.fillRect(x,H*.45,1,H*.55);
+
+  // Baseboard
+  ctx.fillStyle=P.d2;
+  ctx.fillRect(0,H*.45,W,3);
+
+  // Window (top left)
+  ctx.fillStyle=P.d3; ctx.fillRect(6,4,30,28);
+  ctx.fillStyle=P.d0; ctx.fillRect(8,6,26,24);
+  ctx.fillStyle=P.d1; ctx.fillRect(8,6,13,24);
+  ctx.fillStyle=P.d3; ctx.fillRect(21,6,1,24); ctx.fillRect(8,17,26,1);
+  // Snow outside window
+  ctx.fillStyle=P.d0;
+  [[10,9],[16,13],[26,8],[30,14]].forEach(([x,y])=>ctx.fillRect(x,y,2,2));
+
+  // Side table
+  ctx.fillStyle=P.d2;
+  ctx.fillRect(120,34,34,4);
+  ctx.fillRect(122,38,3,14);
+  ctx.fillRect(149,38,3,14);
+  // Mug
+  ctx.fillStyle=P.d3; ctx.fillRect(133,26,8,8); ctx.fillRect(141,28,3,4);
+  ctx.fillStyle=P.d0; ctx.fillRect(134,27,6,6);
+  ctx.fillStyle=P.d1; ctx.fillRect(135,23,1,4); ctx.fillRect(137,22,1,4);
+}
+
+function drawLuggage() {
+  const bx = GX*T - 3;
+  const by = GY*T - 6;
+  const bw = GS*T + 6;
+  const bh = GS*T + 14;
+
+  // Shell
+  ctx.fillStyle=P.d2;
+  ctx.fillRect(bx,by,bw,bh);
+  // Edges
+  ctx.fillStyle=P.d3;
+  ctx.fillRect(bx,by,  bw,3);
+  ctx.fillRect(bx,by+bh-3,bw,3);
+  ctx.fillRect(bx,by,  3,bh);
+  ctx.fillRect(bx+bw-3,by,3,bh);
+  // Handle
+  ctx.fillStyle=P.d3;
+  ctx.fillRect(bx+bw/2-7,by-8,4,9);
+  ctx.fillRect(bx+bw/2+3,by-8,4,9);
+  ctx.fillRect(bx+bw/2-7,by-9,14,3);
+  // Zipper stripe
+  ctx.fillStyle=P.d0;
+  ctx.fillRect(bx+3,by+bh/2-1,bw-6,2);
+  ctx.fillStyle=P.d3;
+  for(let i=0;i<7;i++) ctx.fillRect(bx+5+i*5,by+bh/2-1,2,2);
+
+  // Grid cells
+  for(let r=0;r<GS;r++) for(let c=0;c<GS;c++) {
+    const cx=GX*T+c*T, cy=GY*T+r*T;
+    ctx.fillStyle = grid[r][c]!==-1 ? P.d2 : P.d0;
+    ctx.fillRect(cx+1,cy+1,T-2,T-2);
+    ctx.strokeStyle=P.d2; ctx.lineWidth=.5;
+    ctx.strokeRect(cx+.5,cy+.5,T-1,T-1);
+  }
+}
+
+function drawPlacedItems() {
+  // Draw coloured tiles for placed item cells
+  const cols = [P.d2, P.d1, P.d3];
+  for(let r=0;r<GS;r++) for(let c=0;c<GS;c++) {
+    const idx=grid[r][c];
+    if(idx===-1) continue;
+    ctx.fillStyle=cols[idx];
+    ctx.fillRect(GX*T+c*T+1,GY*T+r*T+1,T-2,T-2);
+  }
+  // Redraw item pixel art over grid area
+  for(const item of ITEMS) {
+    if(!item.placed||!item.placedAt) continue;
+    const bx = item.placedAt.tx*T;
+    const by = item.placedAt.ty*T;
+    item.drawFn(bx,by);
+  }
+}
+
+function drawFloorItems() {
+  for(const idx of floorItems) {
+    const item=ITEMS[idx];
+    const fp=floorPos[idx];
+    item.drawFn(fp.tx*T, fp.ty*T);
+    // Label
+    ctx.fillStyle=P.d3;
+    ctx.font='4px "Courier New",monospace';
+    ctx.textAlign='center';
+    const bbox = getBBox(fp.tx,fp.ty,item.shape);
+    ctx.fillText(item.emoji+' '+item.name, bbox.cx*T, (bbox.maxY+1)*T+5);
+  }
+  ctx.textAlign='left';
+}
+
+function getBBox(tx,ty,shape){
+  const xs=shape.map(s=>tx+s[0]);
+  const ys=shape.map(s=>ty+s[1]);
+  return {
+    minX:Math.min(...xs),maxX:Math.max(...xs)+1,
+    minY:Math.min(...ys),maxY:Math.max(...ys)+1,
+    cx:(Math.min(...xs)+Math.max(...xs)+1)/2,
+  };
+}
+
+function drawHeld() {
+  if(held===null) return;
+  const item=ITEMS[held.itemIdx];
+  // Shadow cells
+  ctx.globalAlpha=.7;
+  for(const [sx,sy] of held.shape){
+    ctx.fillStyle=P.d1;
+    ctx.fillRect((cur.tx+sx)*T,(cur.ty+sy)*T,T,T);
+    ctx.strokeStyle=P.d3; ctx.lineWidth=1;
+    ctx.strokeRect((cur.tx+sx)*T+.5,(cur.ty+sy)*T+.5,T-1,T-1);
+  }
+  // Draw item
+  item.drawFn(cur.tx*T, cur.ty*T);
+  ctx.globalAlpha=1;
+
+  // Placement preview
+  const relX=cur.tx-GX, relY=cur.ty-GY;
+  let canDrop=true;
+  for(const [sx,sy] of held.shape){
+    const gx=relX+sx,gy=relY+sy;
+    if(gx<0||gx>=GS||gy<0||gy>=GS||grid[gy][gx]!==-1){canDrop=false;break;}
+  }
+  if(canDrop){
+    ctx.globalAlpha=.25;
+    for(const [sx,sy] of held.shape){
+      const gx=relX+sx,gy=relY+sy;
+      if(gx>=0&&gx<GS&&gy>=0&&gy<GS){
+        ctx.fillStyle=P.d0;
+        ctx.fillRect((GX+gx)*T,(GY+gy)*T,T,T);
+      }
+    }
+    ctx.globalAlpha=1;
+  }
+}
+
+function drawCursor() {
+  if(state!==ST.PLAYING) return;
+  const blink=Math.floor(Date.now()/350)%2===0;
+  if(!blink&&held===null) return;
+  const px2=cur.tx*T, py2=cur.ty*T;
+  const col=held!==null ? P.d0 : P.d3;
+  ctx.strokeStyle=col; ctx.lineWidth=1.5;
+  ctx.strokeRect(px2+1.5,py2+1.5,T-3,T-3);
+  ctx.fillStyle=col;
+  // corners
+  [[0,0],[T,0],[0,T],[T,T]].forEach(([ox,oy])=>{
+    ctx.fillRect(px2+ox-(ox?3:0),py2+oy-(oy?1:0),3,1);
+    ctx.fillRect(px2+ox-(ox?1:0),py2+oy-(oy?3:0),1,3);
+  });
+}
+
+function drawHUD() {
+  // Top bar
+  ctx.fillStyle=P.d3;
+  ctx.fillRect(0,0,W,8);
+  ctx.fillStyle=P.d0;
+  ctx.font='5px "Courier New",monospace';
+  const packed=ITEMS.filter(i=>i.placed).length;
+  ctx.fillText(`PACKED:${packed}/3`,2,6);
+  // Hint
+  if(held!==null){
+    ctx.fillStyle=P.d1;
+    ctx.fillText('[A]PLACE [A]ROTATE',60,6);
+  } else {
+    ctx.fillStyle=P.d2;
+    ctx.fillText('MATILDA\'S LUGGAGE',56,6);
+  }
+}
+
+// ── Dialogue Box ──────────────────────────
+function updateDlgText() {
+  if(!curDlg) return;
+  const L0 = dlgLines[dlgLineIdx*2]   || '';
+  const L1 = dlgLines[dlgLineIdx*2+1] || '';
+  const full = L0 + (L1?'\n'+L1:'');
+  dlgCharTimer++;
+  if(dlgCharTimer%2===0 && dlgCharIdx < full.length) dlgCharIdx++;
+  dlgDone = dlgCharIdx >= full.length;
+}
+
+function drawDialogueBox() {
+  if(!curDlg) return;
+  const bx=0, by=H-42, bw=W, bh=42;
+  // Box
+  ctx.fillStyle=P.d3; ctx.fillRect(bx,by,bw,bh);
+  ctx.fillStyle=P.d0; ctx.fillRect(bx+2,by+2,bw-4,bh-4);
+  ctx.fillStyle=P.d2; ctx.fillRect(bx+3,by+3,bw-6,bh-6);
+
+  // Animal portrait (16x16)
+  const ax=bx+4, ay=by+4;
+  ctx.fillStyle=P.d3; ctx.fillRect(ax-1,ay-1,18,18);
+  ctx.fillStyle=P.d0; ctx.fillRect(ax,ay,16,16);
+  if(curDlg.animal==='kiwi')  drawKiwi(ax,ay);
+  if(curDlg.animal==='sheep') drawSheep(ax,ay);
+  if(curDlg.animal==='kea')   drawKea(ax,ay);
+
+  // Text (right of portrait)
+  const tx2=ax+20, ty2=by+10, tw=bw-tx2-4;
+  const L0 = dlgLines[dlgLineIdx*2]   || '';
+  const L1 = dlgLines[dlgLineIdx*2+1] || '';
+  const full = L0 + (L1?'\n'+L1:'');
+  const shown = full.substring(0,dlgCharIdx);
+  ctx.fillStyle=P.d0;
+  ctx.font='5px "Courier New",monospace';
+  const showLines = shown.split('\n');
+  showLines.forEach((line,i)=> ctx.fillText(line,tx2,ty2+i*8));
+
+  // "More" or "OK" arrow
+  const ready = dlgCharIdx >= full.length;
+  if(ready) {
+    const blink=Math.floor(Date.now()/350)%2===0;
+    if(blink){
+      ctx.fillStyle=P.d0;
+      const hasMorePages = dlgLineIdx*2+2 < dlgLines.length;
+      ctx.fillText(hasMorePages ? '▼' : '►', bw-12, by+bh-4);
+    }
+  }
+}
+
+// ── Title Screen ──────────────────────────
+function drawTitle() {
+  // Sky
+  ctx.fillStyle=P.d3; ctx.fillRect(0,0,W,H);
+  // Stars
+  ctx.fillStyle=P.d1;
+  [[10,8],[35,15],[55,5],[90,12],[120,8],[148,18],[25,30],[105,25]].forEach(([x,y])=>ctx.fillRect(x,y,2,2));
+  // Mountains
+  ctx.fillStyle=P.d2;
+  // Left
+  ctx.beginPath();ctx.moveTo(0,90);ctx.lineTo(45,28);ctx.lineTo(90,90);ctx.fill();
+  // Right
+  ctx.beginPath();ctx.moveTo(75,90);ctx.lineTo(118,32);ctx.lineTo(162,90);ctx.fill();
+  // Snow caps
+  ctx.fillStyle=P.d0;
+  ctx.beginPath();ctx.moveTo(45,28);ctx.lineTo(34,54);ctx.lineTo(56,54);ctx.fill();
+  ctx.beginPath();ctx.moveTo(118,32);ctx.lineTo(107,56);ctx.lineTo(129,56);ctx.fill();
+  // Ground
+  ctx.fillStyle=P.d2; ctx.fillRect(0,90,W,H-90);
+  ctx.fillStyle=P.d0; ctx.fillRect(0,90,W,3);
+  // Trees
+  const tree=(x,y)=>{
+    ctx.fillStyle=P.d3;ctx.fillRect(x+3,y+6,3,5);
+    ctx.fillStyle=P.d2;
+    ctx.fillRect(x,y+4,9,4);ctx.fillRect(x+2,y+2,5,3);ctx.fillRect(x+3,y,3,3);
+  };
+  tree(14,84);tree(128,82);tree(143,87);
+
+  // Title box
+  ctx.fillStyle=P.d3; ctx.fillRect(12,44,W-24,30);
+  ctx.fillStyle=P.d0; ctx.fillRect(14,46,W-28,26);
+  ctx.fillStyle=P.d2; ctx.fillRect(15,47,W-30,24);
+
+  ctx.fillStyle=P.d0; ctx.textAlign='center';
+  ctx.font='bold 7px "Courier New",monospace';
+  ctx.fillText("MATILDA'S", W/2, 59);
+  ctx.font='bold 6px "Courier New",monospace';
+  ctx.fillText("INVENTORY PUZZLE", W/2, 68);
+
+  // Luggage icon
+  ctx.fillStyle=P.d1; ctx.fillRect(W/2-8,48,16,10);
+  ctx.fillStyle=P.d3; ctx.fillRect(W/2-8,48,16,2); ctx.fillRect(W/2-8,56,16,2);
+  ctx.fillRect(W/2-3,46,6,3);
+
+  // Blink "press A"
+  if(Math.floor(Date.now()/500)%2===0){
+    ctx.fillStyle=P.d0; ctx.font='5px "Courier New",monospace';
+    ctx.fillText('PRESS A TO START', W/2, 110);
+  }
+
+  // Bottom kiwi watermark
+  ctx.globalAlpha=.4; drawKiwi(6, H-22); ctx.globalAlpha=1;
+  // NZ flag hint
+  ctx.fillStyle=P.d2; ctx.font='5px "Courier New",monospace'; ctx.textAlign='left';
+  ctx.fillText('A game for Matilda  ❄️🥝', 26, H-8);
+  ctx.textAlign='left';
+}
+
+// ── Victory Screen ────────────────────────
+function drawVictory() {
+  ctx.fillStyle=Math.floor(Date.now()/300)%2===0?P.d0:P.d1;
+  ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=P.d3; ctx.textAlign='center';
+  ctx.font='bold 8px "Courier New",monospace';
+  ctx.fillText('BAG PACKED!', W/2, 28);
+  ctx.font='5px "Courier New",monospace';
+  ctx.fillText('EVERYTHING FITS!', W/2, 40);
+
+  // Luggage
+  ctx.fillStyle=P.d2; ctx.fillRect(40,52,80,52);
+  ctx.fillStyle=P.d3;
+  ctx.fillRect(40,52,80,4); ctx.fillRect(40,100,80,4);
+  ctx.fillStyle=P.d0; ctx.fillRect(40,76,80,2);
+  // Handle
+  ctx.fillStyle=P.d3; ctx.fillRect(74,44,5,10); ctx.fillRect(83,44,5,10); ctx.fillRect(74,43,14,4);
+  // Check
+  ctx.fillStyle=P.d0; ctx.font='bold 18px "Courier New",monospace';
+  ctx.fillText('✓',W/2,82);
+
+  ctx.fillStyle=P.d3; ctx.font='5px "Courier New",monospace';
+  const blink=Math.floor(Date.now()/500)%2===0;
+  if(blink) ctx.fillText("PRESS A FOR BOARDING PASS",W/2,120);
+  ctx.textAlign='left';
+}
+
+// ── Boarding pass ─────────────────────────
+function showBoardingPass(){
+  document.getElementById('bp-overlay').classList.add('show');
+  document.getElementById('gameboy-shell').style.opacity='0.15';
+  document.getElementById('gameboy-shell').style.pointerEvents='none';
+}
+
+// ═══════════════════════════════════════════
+//  MAIN LOOP
+// ═══════════════════════════════════════════
+
+function loop() {
+  ctx.clearRect(0,0,W,H);
+
+  if(state===ST.TITLE) {
+    drawTitle();
+  } else if(state===ST.VICTORY) {
+    drawVictory();
+  } else {
+    // PLAYING or DIALOGUE
+    drawBackground();
+    drawLuggage();
+    drawPlacedItems();
+    drawFloorItems();
+    drawHeld();
+    drawCursor();
+    drawHUD();
+    drawDialogueBox();
+    updateDlgText();
+  }
+
+  requestAnimationFrame(loop);
+}
+
+// ─── Responsive canvas scaling ────────────
+function scaleCanvas(){
+  const shell=document.getElementById('gameboy-shell');
+  const maxW=Math.min(window.innerWidth-20,360);
+  shell.style.width=maxW+'px';
+  const scale=(maxW-28)/W;
+  canvas.style.width=W*scale+'px';
+  canvas.style.height=H*scale+'px';
+}
+window.addEventListener('resize',scaleCanvas);
+scaleCanvas();
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
